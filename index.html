@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b14">
+<title>Zaylo 🍿 — مشاهدة سوا</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0b0b14;--card:#171726;--card2:#1f1f33;--txt:#f4f2ff;--mut:#a49fc4;--acc:#ff4d6d;--acc2:#ffb347;--ok:#3ddc97;--line:#2a2a44}
+  body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#2a1440 0,transparent 60%),var(--bg);color:var(--txt);min-height:100dvh;padding-bottom:76px}
+  header{padding:18px 16px 6px;display:flex;align-items:center;justify-content:space-between}
+  h1{font-size:26px} h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--mut);font-size:13px;margin-top:2px}
+  .wrap{max-width:860px;margin:0 auto;padding:10px 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+  label{font-size:13px;color:var(--mut);display:block;margin:10px 0 6px}
+  input{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:13px 14px;font-size:16px;outline:none}
+  input:focus{border-color:var(--acc)}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  button{border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--acc),#ff7a45)}
+  button.ghost{background:var(--card2);border:1px solid var(--line);color:var(--txt)}
+  button:active{transform:scale(.98)}
+  .mt{margin-top:12px}
+  #playerBox{aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;display:none}
+  #playerBox iframe{width:100%;height:100%}
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .pill{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--mut)}
+  .pill b{color:var(--txt)}
+  .dot{width:9px;height:9px;border-radius:50%;background:#777;display:inline-block;margin-inline-end:6px}
+  .dot.on{background:var(--ok)}
+  #chat{height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
+  .msg{background:var(--card2);border-radius:14px;padding:9px 12px;max-width:85%;align-self:flex-start;font-size:15px;line-height:1.5;word-break:break-word}
+  .msg.me{align-self:flex-end;background:#3a1c34}
+  .msg .who{font-size:11px;color:var(--acc2);font-weight:700;margin-bottom:2px}
+  .emojis{display:flex;gap:8px;margin:10px 0}
+  .emojis button{flex:1;background:var(--card2);border:1px solid var(--line);font-size:20px;padding:9px 0}
+  nav{position:fixed;bottom:0;left:0;right:0;background:rgba(15,15,26,.96);border-top:1px solid var(--line);display:flex;z-index:5}
+  nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:13px 0 calc(13px + env(safe-area-inset-bottom));font-size:15px}
+  nav button.act{color:var(--acc2)}
+  .hidden{display:none!important}
+  .plan{border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0;background:var(--card2)}
+  .plan.hot{border-color:var(--acc2)}
+  .plan h3{font-size:18px}.price{font-size:24px;font-weight:800;margin:6px 0}
+  .plan ul{color:var(--mut);font-size:14px;line-height:1.9;padding-inline-start:18px}
+  #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-80px);background:#23233c;border:1px solid var(--line);color:var(--txt);padding:11px 18px;border-radius:999px;font-size:14px;transition:.3s;z-index:9;max-width:92vw;text-align:center}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  .react{position:fixed;bottom:90px;font-size:34px;animation:up 2.2s ease-out forwards;pointer-events:none;z-index:8}
+  @keyframes up{to{transform:translateY(-46vh) rotate(14deg);opacity:0}}
+  .msg audio{width:230px;max-width:100%;height:38px;margin-top:4px}
+  #micBtn{flex:0 0 58px;font-size:20px}
+  #micBtn.rec{background:linear-gradient(90deg,#e01e37,#ff4d6d);animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.65}}
+  #recBar{display:none;align-items:center;gap:10px;margin-top:10px;color:#ffb3c1;font-size:14px}
+  #recBar.show{display:flex}
+  #recBar .rdot{width:11px;height:11px;border-radius:50%;background:#ff3355;animation:pulse 1s infinite}
+  #recBar button{padding:8px 14px;font-size:14px}
+  .seg{display:flex;gap:10px;margin-top:6px}
+  .seg button{flex:1;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
+  .seg button.act{border-color:var(--acc2);color:var(--txt);background:#2c2138}
+  .member{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-top:8px;font-size:15px}
+  .member .grow{flex:1}
+  .member button{padding:6px 12px;font-size:13px}
+  .pubroom{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+  .pubroom .grow{flex:1;min-width:0}
+  .pubroom button{padding:9px 16px;font-size:14px}
+  .srcseg{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .srcseg button{flex:1;min-width:70px;background:var(--card2);border:1px solid var(--line);color:var(--mut);padding:11px 6px;font-size:15px}
+  .srcseg button.act{border-color:var(--acc2);color:var(--txt);background:#2c2138}
+  #stage{position:relative;border-radius:16px;overflow:hidden;background:#000}
+  .mediabox{aspect-ratio:16/9;background:#000;display:none;overflow:hidden}
+  .mediabox iframe,.mediabox video{width:100%;height:100%;border:0;display:block;transform-origin:center center;transition:transform .25s}
+  #playerBox{aspect-ratio:16/9}
+  #countdown{font-size:64px;font-weight:900;text-align:center;padding:26px 0;color:var(--acc2)}
+  .chk{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--mut);margin-top:12px;cursor:pointer}
+  .chk input{width:20px;height:20px;accent-color:var(--acc)}
+  #userSugg{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  #userSugg button{padding:7px 13px;font-size:14px}
+  .zoombar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .zoombar button{padding:9px 16px;font-size:15px}
+  #stage:fullscreen{display:flex;align-items:center;justify-content:center}
+  #stage:fullscreen #playerBox,#stage:fullscreen .mediabox{width:100%;height:100%;aspect-ratio:auto}
+  #reactOverlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+  #reactOverlay .react{position:absolute;bottom:8px;animation:up2 2.4s ease-out forwards}
+  @keyframes up2{to{transform:translateY(-240px) rotate(14deg);opacity:0}}
+  #stage.music #playerBox{aspect-ratio:auto;height:130px}
+  .qitem{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-top:8px;font-size:14px}
+  .qitem .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qitem button{padding:6px 12px;font-size:13px}
+  #pttBtn{width:100%;padding:15px;font-size:17px;background:var(--card2);border:2px solid var(--acc2);color:var(--txt)}
+  #pttBtn.talking{background:linear-gradient(90deg,#e01e37,#ff4d6d);color:#fff}
+  .friend{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-top:8px}
+  .friend .grow{flex:1}.friend button{padding:7px 13px;font-size:14px}
+  .warn{background:#2c1e10;border:1px solid #6b4a1f;color:#ffd9a0;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7;margin:12px 0}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<header>
+  <div><h1>🍿 <span>Zaylo</span></h1><div class="sub">مشاهدة سوا، بنفس اللحظة</div></div>
+  <div class="pill"><span class="dot" id="netDot"></span><span id="netTxt">وضع تجريبي</span></div>
+</header>
+
+<main class="wrap" id="tabHome">
+  <div class="warn hidden" id="demoWarn">⚠️ لم يُربط Firebase بعد: الفيديو والدردشة يعملان على هذا الجهاز فقط. ضع رابط قاعدة البيانات في سطر <b>FIREBASE_DB</b> داخل index.html (الشرح في README).</div>
+
+  <section class="card" id="joinCard">
+    <label>اسمك في الغرفة</label>
+    <input id="name" placeholder="مثال: برهم" maxlength="20">
+    <label>يوزرك المميز @ (لا يتكرر — الثنائي والثلاثي يوزرات نادرة)</label>
+    <input id="username" placeholder="مثال: br أو brh أو barham" maxlength="20" style="direction:ltr;text-align:left" autocomplete="off">
+    <div id="userSugg"></div>
+    <p class="sub mt">أحرف إنجليزية صغيرة وأرقام و . و _ فقط، من حرفين إلى 20. يُحجز لك عند الدخول ولا يقدر غيرك ياخذه.</p>
+    <label class="chk"><input type="checkbox" id="hideUser"> إخفاء يوزري عن قائمة الغرف العامة (يبقى ظاهراً داخل الغرفة)</label>
+    <label>رمز الغرفة (اتفقوا عليه مع أصدقائك)</label>
+    <input id="room" placeholder="مثال: zaylo123" maxlength="24" style="direction:ltr;text-align:left">
+    <label>عنوان الغرفة (اختياري — يظهر في قائمة الغرف العامة)</label>
+    <input id="roomTitle" placeholder="مثال: ليلة أفلام 🎬" maxlength="40">
+    <label>نوع الغرفة عند إنشائها</label>
+    <div class="seg">
+      <button type="button" id="typePrivate" class="act">🔒 خاصة (برمز/دعوة)</button>
+      <button type="button" id="typePublic">🌍 عامة (تظهر للجميع)</button>
+    </div>
+    <p class="sub mt">إن كانت الغرفة موجودة أصلاً يُعتمد نوعها الأصلي. من ينشئ الغرفة يصبح قائدها 👑.</p>
+    <div class="row mt">
+      <button id="joinBtn">ادخل الغرفة 🎬</button>
+      <button class="ghost" id="newRoomBtn">رمز جديد</button>
+    </div>
+  </section>
+
+  <section class="card" id="publicCard">
+    <div class="bar" style="margin-top:0">
+      <b style="flex:1">🌍 غرف عامة نشطة</b>
+      <button class="ghost" id="refreshPublicBtn" style="padding:8px 14px;font-size:14px">🔄 تحديث</button>
+    </div>
+    <div id="publicList"><p class="sub mt">جارٍ التحميل…</p></div>
+  </section>
+
+  <section class="card" id="friendsCard">
+    <b>👥 الأصدقاء</b>
+    <label>ابحث عن صديق بيوزره المميز</label>
+    <div class="row">
+      <input id="friendSearch" placeholder="@username" maxlength="21" style="direction:ltr;text-align:left;flex:3">
+      <button id="friendSearchBtn" style="flex:1">بحث 🔍</button>
+    </div>
+    <div id="friendResult"></div>
+    <div id="friendsList"></div>
+    <p class="sub mt">الدعوة تصل صديقك عبر قائمة مشاركة جهازك (واتساب/تيليغرام) — لا توجد إشعارات داخل التطبيق بعد، لأنها تحتاج حسابات وخادم إشعارات. من فعّل «إخفاء يوزري» لا يظهر في البحث.</p>
+  </section>
+
+  <section class="card hidden" id="roomCard">
+    <div class="bar" style="margin-top:0">
+      <span class="pill">الغرفة: <b id="roomName" style="direction:ltr"></b></span>
+      <span class="pill">👥 الموجودون: <b id="presence">1</b></span>
+      <span class="pill" id="roomTypePill">🔒 خاصة</span>
+      <span class="pill">👑 القائد: <b id="leaderName">—</b></span>
+      <button class="ghost" id="inviteBtn" style="padding:8px 14px;font-size:14px">📨 دعوة صديق</button>
+      <button class="ghost" id="shareAppBtn" style="padding:8px 14px;font-size:14px">📤 مشاركة التطبيق</button>
+      <button class="ghost" id="copyBtn" style="padding:8px 14px;font-size:14px">نسخ رابط الدعوة</button>
+      <button class="ghost" id="leaveBtn" style="padding:8px 14px;font-size:14px">خروج</button>
+    </div>
+
+    <label>أعضاء الغرفة (حسب ترتيب الدخول)</label>
+    <div id="members"></div>
+    <div id="bannedBox"></div>
+
+    <label>مصدر المشاهدة (القائد 👑 يختاره ويصل للجميع)</label>
+    <div class="srcseg">
+      <button type="button" id="srcYoutube" class="act">▶️ يوتيوب</button>
+      <button type="button" id="srcWeb">🌐 متصفح</button>
+      <button type="button" id="srcNetflix">🎞️ نتفليكس</button>
+      <button type="button" id="srcScreen">🖥️ مشاركة شاشة</button>
+      <button type="button" id="srcMusic">🎵 موسيقى</button>
+      <button type="button" id="srcFile">📁 فيديو شخصي</button>
+    </div>
+    <p class="sub mt" id="sourceNote"></p>
+
+    <div id="ytPanel">
+      <label>رابط فيديو يوتيوب (أو شاركه من تطبيق يوتيوب إلى «Zaylo»)</label>
+      <div class="row">
+        <input id="ytUrl" placeholder="https://youtu.be/..." style="direction:ltr;text-align:left;flex:3">
+        <button id="loadBtn" style="flex:1">تشغيل ▶️</button>
+      </div>
+    </div>
+
+    <div id="webPanel" class="hidden">
+      <label>رابط موقع/فيديو ويب (القائد يضعه ويفتح عند الجميع)</label>
+      <div class="row">
+        <input id="webUrl" placeholder="https://example.com/video" style="direction:ltr;text-align:left;flex:3">
+        <button id="webLoadBtn" style="flex:1">فتح 🌐</button>
+      </div>
+      <div class="bar">
+        <button class="ghost" id="webExternalBtn">↗️ فتح في متصفح خارجي</button>
+      </div>
+      <p class="sub mt">بعض المواقع تمنع التضمين داخل التطبيقات (X-Frame-Options) فتظهر مساحة فارغة — عندها استخدم «فتح في متصفح خارجي». التشغيل داخل المواقع الخارجية لا يتزامن تلقائياً مثل يوتيوب؛ اتفقوا على لحظة البدء بالدردشة.</p>
+    </div>
+
+    <div id="netflixPanel" class="hidden">
+      <div class="warn" style="margin-top:12px">🎞️ نتفليكس يمنع تشغيله داخل التطبيقات الخارجية (حماية DRM) فلا يمكن تضمينه أو مزامنته تلقائياً هنا — ولا تطبيق خارجي يقدر قانونياً. الحل: كل واحد يفتح نتفليكس عنده على نفس العنوان، والقائد يطلق عدّاً تنازلياً يصل للجميع، وعند «ابدأوا الآن» تضغطون تشغيل بنفس اللحظة.</div>
+      <label>شنو راح تشاهدون؟ (القائد يكتب العنوان)</label>
+      <div class="row">
+        <input id="netflixTitle" placeholder="مثال: اسم الفيلم / المسلسل الحلقة 3" maxlength="80" style="flex:3">
+        <button id="netflixSetBtn" style="flex:1">إعلان 📣</button>
+      </div>
+      <div class="bar">
+        <button class="ghost" id="netflixOpenBtn">↗️ افتح نتفليكس</button>
+        <button id="countdownBtn">⏱️ عدّ تنازلي: ابدأوا الآن</button>
+      </div>
+      <div id="countdown" class="hidden"></div>
+    </div>
+
+    <div id="screenPanel" class="hidden">
+      <div class="bar">
+        <button id="shareScreenBtn">🖥️ شارك شاشتك</button>
+        <button class="ghost hidden" id="stopScreenBtn">إيقاف المشاركة</button>
+      </div>
+      <p class="sub mt" id="screenNote">مشاركة الشاشة تعمل حيث يدعمها المتصفح (Chrome على الحاسوب أساساً، وبعض أندرويد). أغلب متصفحات الجوال لا تسمح بمشاركة شاشة الجوال من صفحة ويب — النسخة الأصلية على Google Play هي الطريق الكامل لمشاركة شاشة الجوال. البث يصل لأعضاء الغرفة عبر WebRTC مباشرة بين الأجهزة؛ جودة الاتصال تعتمد على شبكاتكم.</p>
+    </div>
+
+    <div id="filePanel" class="hidden">
+      <label>رابط فيديو شخصي: ملف mp4/webm مباشر، أو رابط Google Drive (مشارك «لأي شخص لديه الرابط»)</label>
+      <div class="row">
+        <input id="fileUrl" placeholder="https://drive.google.com/file/d/.../view أو https://.../video.mp4" style="direction:ltr;text-align:left;flex:3">
+        <button id="fileLoadBtn" style="flex:1">تشغيل 📁</button>
+      </div>
+      <p class="sub mt">القائد يضع الرابط ويُشغَّل عند الجميع بمزامنة تشغيل/إيقاف/تقديم. ملفات Drive الكبيرة قد يوقفها فحص الفيروسات في Google فلا تعمل — الملفات الصغيرة العامة أو الرابط المباشر أضمن. لا ترفع ملفاتك هنا؛ الرابط يبقى عند مصدره.</p>
+    </div>
+
+    <div id="stage" class="mt">
+      <div id="playerBox"><div id="player"></div></div>
+      <div id="webBox" class="mediabox"><iframe id="webFrame" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
+      <div id="screenBox" class="mediabox"><video id="screenVideo" autoplay playsinline></video></div>
+      <div id="fileBox" class="mediabox"><video id="fileVideo" controls playsinline preload="metadata"></video></div>
+      <div id="reactOverlay"></div>
+    </div>
+    <div class="emojis" id="stickerRow">
+      <button data-e="😂">😂</button><button data-e="❤️">❤️</button><button data-e="🔥">🔥</button>
+      <button data-e="😱">😱</button><button data-e="👏">👏</button><button data-e="🍿">🍿</button>
+      <button data-e="🎉">🎉</button><button data-e="😍">😍</button>
+    </div>
+    <div class="zoombar">
+      <span class="pill">🔍 الزوم: <b id="zoomVal">100%</b></span>
+      <button class="ghost" id="zoomOutBtn">− تصغير</button>
+      <button class="ghost" id="zoomInBtn">+ تكبير</button>
+      <button class="ghost" id="zoomResetBtn">إعادة</button>
+      <button class="ghost" id="fullscreenBtn">⛶ ملء الشاشة</button>
+    </div>
+    <div class="bar">
+      <button class="ghost" id="playBtn">▶️ تشغيل للجميع</button>
+      <button class="ghost" id="pauseBtn">⏸️ إيقاف للجميع</button>
+      <button class="ghost" id="syncBtn">🔄 مزامنة الآن</button>
+      <button class="ghost" id="pipBtn">🗔 تصغير على الشاشة</button>
+    </div>
+    <p class="sub mt">مزامنة التشغيل/الإيقاف/التقديم التلقائية ليوتيوب. بعض الفيديوهات يمنع صاحبها التضمين فلا تعمل داخل التطبيقات. زر التصغير يفتح نافذة عائمة إن دعمها متصفحك، وإلا يُبقي الشاشة مضيئة — أما بقاء يوتيوب شغالاً بعد الخروج الكامل من التطبيق فيحتاج نسخة أندرويد حقيقية لاحقاً.</p>
+  </section>
+
+  <section class="card hidden" id="queueCard">
+    <div class="bar" style="margin-top:0">
+      <b style="flex:1">🎞️ طابور التشغيل</b>
+      <button class="ghost" id="playNextBtn" style="padding:8px 14px;font-size:14px">⏭️ شغّل التالي (القائد)</button>
+    </div>
+    <div class="row mt">
+      <input id="queueUrl" placeholder="رابط يوتيوب للإضافة للطابور" style="direction:ltr;text-align:left;flex:3">
+      <button id="queueAddBtn" style="flex:1">أضف ➕</button>
+    </div>
+    <div id="queueList"><p class="sub mt">الطابور فارغ — أي عضو يقدر يضيف فيديو.</p></div>
+  </section>
+
+  <section class="card hidden" id="chatCard">
+    <button id="pttBtn">🎙️ اضغط مطوّلاً وتكلم (صوت حي)</button>
+    <p class="sub mt" id="talkingNote">محادثة صوتية حية أثناء المشاهدة عبر WebRTC بين الأجهزة. اضغط وابقَ ضاغطاً، واترك للإيقاف.</p>
+    <div id="chat"></div>
+    <div class="emojis">
+      <button data-e="😂">😂</button><button data-e="❤️">❤️</button><button data-e="🔥">🔥</button>
+      <button data-e="😱">😱</button><button data-e="👏">👏</button><button data-e="🍿">🍿</button>
+    </div>
+    <div class="row">
+      <input id="chatIn" placeholder="اكتب رسالة..." maxlength="300" style="flex:3">
+      <button class="ghost" id="micBtn" title="بصمة صوتية (حتى 30 ثانية)">🎤</button>
+      <button id="sendBtn" style="flex:1">إرسال</button>
+    </div>
+    <div id="recBar"><span class="rdot"></span><span>جارٍ التسجيل… <b id="recTime">0</b>/30 ثانية</span><button id="recSendBtn">إرسال البصمة</button><button class="ghost" id="recCancelBtn">إلغاء</button></div>
+  </section>
+</main>
+
+<main class="wrap hidden" id="tabVip">
+  <section class="card">
+    <h2>⭐ Zaylo VIP</h2>
+    <p class="sub mt">الاشتراك على مزايا التطبيق فقط — لا على محتوى يوتيوب أو نتفليكس نفسه (سياساتهم تمنع بيع الوصول لمحتواهم). هذا تصميم فقط: لا دفع حقيقي ولا إعلانات في النموذج، واليوزرات القصيرة مجانية حالياً للتجربة.</p>
+    <div class="plan">
+      <h3>مجاني</h3><div class="price">0 د.ع</div>
+      <ul><li>غرف حتى 4 أشخاص</li><li>دردشة وإيموجي</li><li>مزامنة كاملة</li></ul>
+      <button class="ghost mt" style="width:100%">خطتك الحالية</button>
+    </div>
+    <div class="plan hot">
+      <h3>⭐ VIP شهري</h3><div class="price">5,000 د.ع <small style="font-size:13px;color:var(--mut)">/ شهر (تصميم فقط)</small></div>
+      <ul><li>بدون إعلانات</li><li>أولوية حجز اليوزرات الثنائية والثلاثية النادرة</li><li>غرف أكبر (حتى 20 شخصاً)</li><li>ثيمات وألوان خاصة وشارة VIP بجانب الاسم</li><li>ستيكرات حصرية</li></ul>
+      <button class="mt" style="width:100%" onclick="toast('الدفع الحقيقي يحتاج بوابة دفع وحسابات — غير مفعّل في النموذج')">اشترك الآن</button>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button id="navHome" class="act">🎬 الغرفة</button>
+  <button id="navVip">⭐ VIP</button>
+</nav>
+
+<script>
+"use strict";
+/* ============================================================
+   قاعدة Firebase مربوطة فعلياً (مشروع zaylo-7ab80،
+   Realtime Database بوضع الاختبار — ينتهي بعد 30 يوماً من الإنشاء،
+   اضبط القواعد قبل أي نشر حقيقي).
+   ============================================================ */
+const FIREBASE_DB = "https://zaylo-7ab80-default-rtdb.europe-west1.firebasedatabase.app";
+
+const $ = id => document.getElementById(id);
+const online = !FIREBASE_DB.includes("YOUR-PROJECT");
+let clientId = localStorage.getItem("sahra-user-id");
+if(!clientId){ clientId = Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4); localStorage.setItem("sahra-user-id", clientId); }
+let room = "", myName = "", player = null, playerReady = false;
+let currentVideo = "", applyingRemote = false, lastStateAt = 0;
+let esState = null, esChat = null, esPresence = null, heartbeat = null;
+let esMeta = null, esKicked = null;
+let roomType = "private", roomTitle = "", ownerId = "", leaderId = "", joinedAt = 0;
+let members = [], kickedMap = {}, chosenType = "private", forcedOut = false;
+let myUsername = "", hideMyUser = false;
+let currentSource = "youtube", sourceData = {}, esSource = null, esRtc = null;
+let zoomLevel = 1, countdownTimer = null;
+let localStream = null, rtcPeers = {}, rtcRole = "", rtcViewerPc = null;
+let esQueue = null, queueItems = [], esVoice = null, voiceRecv = {}, pttStream = null, pttPeers = {}, pttActive = false, pttHeld = false;
+let currentFileUrl = "";
+const seenChat = new Set();
+
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),3200); }
+$("netDot").className = "dot" + (online ? " on" : "");
+$("netTxt").textContent = online ? "متصل" : "وضع تجريبي";
+$("demoWarn").classList.toggle("hidden", online);
+
+/* ---------- تبويبات ---------- */
+$("navHome").onclick = () => switchTab(true);
+$("navVip").onclick = () => switchTab(false);
+function switchTab(home){
+  $("tabHome").classList.toggle("hidden", !home);
+  $("tabVip").classList.toggle("hidden", home);
+  $("navHome").classList.toggle("act", home);
+  $("navVip").classList.toggle("act", !home);
+}
+
+/* ---------- يوتيوب ---------- */
+function ytId(url){
+  if(!url) return "";
+  const m = String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|live\/|embed\/))([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : (/^[A-Za-z0-9_-]{11}$/.test(url.trim()) ? url.trim() : "");
+}
+const tag = document.createElement("script");
+tag.src = "https://www.youtube.com/iframe_api";
+document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player("player", {
+    width:"100%", height:"100%",
+    playerVars:{playsinline:1, rel:0},
+    events:{
+      onReady:()=>{ playerReady=true; if(pendingVideo) loadVideo(pendingVideo, pendingTime, pendingPlay); },
+      onStateChange:onPlayerState
+    }
+  });
+};
+let pendingVideo="", pendingTime=0, pendingPlay=false;
+function loadVideo(id, startAt, autoplay){
+  currentVideo = id;
+  $("playerBox").style.display = "block";
+  if(!playerReady){ pendingVideo=id; pendingTime=startAt||0; pendingPlay=!!autoplay; return; }
+  if(autoplay) player.loadVideoById({videoId:id, startSeconds:startAt||0});
+  else player.cueVideoById({videoId:id, startSeconds:startAt||0});
+}
+function onPlayerState(e){
+  if(applyingRemote || !room) return;
+  if(e.data === YT.PlayerState.PLAYING) pushState(true);
+  if(e.data === YT.PlayerState.PAUSED) pushState(false);
+}
+
+/* ---------- Firebase عبر REST + بث مباشر SSE ---------- */
+const db = p => FIREBASE_DB.replace(/\/$/,"") + p + ".json";
+async function fbPut(path, data){ if(!online) return; try{ await fetch(db(path),{method:"PUT",body:JSON.stringify(data)}); }catch(_){} }
+async function fbPost(path, data){ if(!online) return; try{ await fetch(db(path),{method:"POST",body:JSON.stringify(data)}); }catch(_){} }
+async function fbDelete(path){ if(!online) return; try{ await fetch(db(path),{method:"DELETE"}); }catch(_){} }
+async function fbGet(path){ if(!online) return null; try{ const r=await fetch(db(path)); return await r.json(); }catch(_){ return null; } }
+function listen(path, cb){
+  if(!online) return null;
+  const es = new EventSource(db(path));
+  let data = null;
+  const merge = (cur, key, val) => {
+    if(!key || key === "/") return val;
+    const parts = key.split("/").filter(Boolean);
+    const root = (cur && typeof cur === "object") ? cur : {};
+    let node = root;
+    for(let i=0;i<parts.length-1;i++){ node[parts[i]] = node[parts[i]] || {}; node = node[parts[i]]; }
+    if(val === null) delete node[parts[parts.length-1]]; else node[parts[parts.length-1]] = val;
+    return root;
+  };
+  const handler = ev => { try{ const d=JSON.parse(ev.data); data = merge(data, d.path, d.data); cb(data); }catch(_){} };
+  es.addEventListener("put", handler);
+  es.addEventListener("patch", handler);
+  return es;
+}
+
+/* ---------- حالة المشاهدة ---------- */
+function pushFileState(playing){
+  if(!room || !currentFileUrl) return;
+  const fv=$("fileVideo");
+  const st={kind:"file", url:currentFileUrl, playing:!!playing, time:fv.currentTime||0, at:Date.now(), by:clientId, byName:myName};
+  lastStateAt=st.at; fbPut("/rooms/"+room+"/state", st);
+}
+function pushState(playing){
+  if(currentSource==="file"){ pushFileState(playing); return; }
+  if(!room || !currentVideo || !playerReady) return;
+  const st = {videoId:currentVideo, playing:!!playing, time:player.getCurrentTime()||0, at:Date.now(), by:clientId, byName:myName};
+  lastStateAt = st.at;
+  fbPut("/rooms/"+room+"/state", st);
+}
+function applyState(st){
+  if(!st || st.by === clientId || st.at <= lastStateAt) return;
+  if(st.kind === "file"){
+    lastStateAt = st.at; applyingRemote = true;
+    const fv = $("fileVideo");
+    if(st.url && st.url !== currentFileUrl) loadFileVideo(st.url, false);
+    const target = st.time + (st.playing ? Math.max(0,(Date.now()-st.at)/1000) : 0);
+    const seek = ()=>{ if(Math.abs((fv.currentTime||0)-target) > 2) fv.currentTime = target;
+      if(st.playing) fv.play().catch(()=>toast("اضغط تشغيل مرة واحدة لبدء الفيديو عندك")); else fv.pause(); };
+    if(fv.readyState >= 1) seek(); else fv.addEventListener("loadedmetadata", seek, {once:true});
+    setTimeout(()=>{ applyingRemote=false; }, 900);
+    return;
+  }
+  if(!st.videoId) return;
+  lastStateAt = st.at;
+  applyingRemote = true;
+  const target = st.time + (st.playing ? Math.max(0,(Date.now()-st.at)/1000) : 0);
+  if(st.videoId !== currentVideo){
+    loadVideo(st.videoId, target, st.playing);
+    toast("🎬 " + (st.byName||"صديقك") + " شغّل فيديو");
+  } else if(playerReady){
+    const diff = Math.abs((player.getCurrentTime()||0) - target);
+    if(diff > 2) player.seekTo(target, true);
+    if(st.playing) player.playVideo(); else player.pauseVideo();
+  }
+  setTimeout(()=>{ applyingRemote=false; }, 900);
+}
+/* تصحيح الانحراف كل 5 ثوانٍ */
+setInterval(()=>{
+  if(!room || !online || applyingRemote) return;
+  fetch(db("/rooms/"+room+"/state")).then(r=>r.json()).then(st=>{
+    if(st && st.playing && st.by !== clientId && playerReady && st.videoId===currentVideo){
+      const target = st.time + Math.max(0,(Date.now()-st.at)/1000);
+      if(Math.abs((player.getCurrentTime()||0)-target) > 2.5){ applyingRemote=true; player.seekTo(target,true); setTimeout(()=>applyingRemote=false,800); }
+    }
+  }).catch(()=>{});
+}, 5000);
+
+/* ---------- دردشة ---------- */
+function addMsg(m, key){
+  if(key){ if(seenChat.has(key)) return; seenChat.add(key); }
+  if(m.kind === "react"){ floatEmoji(m.text); if(m.by===clientId) return; }
+  const d = document.createElement("div");
+  d.className = "msg" + (m.by===clientId ? " me" : "");
+  const who = document.createElement("div"); who.className="who"; who.textContent = (m.name || "ضيف") + (m.username ? " @" + m.username : "");
+  d.append(who);
+  if(m.kind === "voice" && typeof m.audio === "string" && m.audio.startsWith("data:audio/") && m.audio.length < 900000){
+    const au = document.createElement("audio");
+    au.controls = true; au.preload = "metadata"; au.src = m.audio;
+    const cap = document.createElement("div"); cap.className="sub";
+    cap.textContent = "🎤 بصمة صوتية" + (m.dur ? " · " + m.dur + " ثانية" : "");
+    d.append(cap, au);
+  } else {
+    const tx = document.createElement("div"); tx.textContent = m.text;
+    d.append(tx);
+  }
+  $("chat").appendChild(d);
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+function sendChat(text, kind){
+  if(!text.trim() || !room) return;
+  const m = {name:myName, username:myUsername, text:text.trim(), by:clientId, at:Date.now(), kind:kind||"msg"};
+  addMsg(m);
+  fbPost("/rooms/"+room+"/chat", m);
+}
+function floatEmoji(e){
+  const s=document.createElement("div"); s.className="react"; s.textContent=e;
+  const overlay=$("reactOverlay");
+  if(room && overlay){ s.style.left=(5+Math.random()*88)+"%"; overlay.appendChild(s); }
+  else{ s.style.left=(8+Math.random()*80)+"vw"; document.body.appendChild(s); }
+  setTimeout(()=>s.remove(),2500);
+}
+document.querySelectorAll("#stickerRow button").forEach(b=> b.onclick=()=>sendChat(b.dataset.e,"react"));
+$("sendBtn").onclick = ()=>{ sendChat($("chatIn").value); $("chatIn").value=""; };
+$("chatIn").addEventListener("keydown", e=>{ if(e.key==="Enter") $("sendBtn").click(); });
+document.querySelectorAll(".emojis button").forEach(b=> b.onclick=()=>sendChat(b.dataset.e,"react"));
+
+/* ---------- بصمات صوتية ---------- */
+let mediaRec = null, recChunks = [], recStream = null, recTimer = null, recStart = 0, recCancelled = false;
+const REC_MAX = 30; // ثانية
+function recCleanup(){
+  clearInterval(recTimer); recTimer = null;
+  if(recStream){ recStream.getTracks().forEach(t=>t.stop()); recStream = null; }
+  mediaRec = null;
+  $("micBtn").classList.remove("rec"); $("micBtn").textContent = "🎤";
+  $("recBar").classList.remove("show");
+}
+async function startRec(){
+  if(!room){ toast("ادخل غرفة أولاً"); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined"){
+    toast("التسجيل الصوتي يحتاج متصفحاً حديثاً ورابطاً آمناً (HTTPS)"); return;
+  }
+  try{
+    recStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
+  }catch(err){
+    if(err && (err.name === "NotAllowedError" || err.name === "SecurityError"))
+      toast("🎤 رُفض إذن المايك — فعّله من إعدادات المتصفح/التطبيق ثم حاول مجدداً");
+    else if(err && err.name === "NotFoundError")
+      toast("🎤 لم يُعثر على مايك في هذا الجهاز");
+    else
+      toast("🎤 تعذّر تشغيل المايك: " + (err && err.name ? err.name : "خطأ غير معروف"));
+    return;
+  }
+  const mime = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"]
+    .find(t=>{ try{ return MediaRecorder.isTypeSupported(t); }catch(_){ return false; } });
+  try{
+    mediaRec = new MediaRecorder(recStream, mime ? {mimeType:mime, audioBitsPerSecond:24000} : {audioBitsPerSecond:24000});
+  }catch(_){ mediaRec = new MediaRecorder(recStream); }
+  recChunks = []; recCancelled = false;
+  mediaRec.ondataavailable = e=>{ if(e.data && e.data.size) recChunks.push(e.data); };
+  mediaRec.onstop = finishRec;
+  mediaRec.start(250);
+  recStart = Date.now();
+  $("micBtn").classList.add("rec"); $("micBtn").textContent = "⏹️";
+  $("recBar").classList.add("show"); $("recTime").textContent = "0";
+  recTimer = setInterval(()=>{
+    const sec = Math.floor((Date.now()-recStart)/1000);
+    $("recTime").textContent = Math.min(sec, REC_MAX);
+    if(sec >= REC_MAX) stopRec(false);
+  }, 250);
+}
+function stopRec(cancel){
+  recCancelled = !!cancel;
+  if(mediaRec && mediaRec.state !== "inactive") mediaRec.stop();
+  else recCleanup();
+}
+function finishRec(){
+  const dur = Math.max(1, Math.round((Date.now()-recStart)/1000));
+  const type = (mediaRec && mediaRec.mimeType) || "audio/webm";
+  const blob = new Blob(recChunks, {type});
+  const cancelled = recCancelled;
+  recCleanup();
+  if(cancelled){ toast("أُلغي التسجيل"); return; }
+  if(!blob.size){ toast("التسجيل فارغ — حاول مجدداً"); return; }
+  if(blob.size > 400000){ toast("البصمة كبيرة جداً للإرسال عبر الغرفة — سجّل أقصر"); return; }
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    const m = {name:myName, username:myUsername, text:"🎤 بصمة صوتية", by:clientId, at:Date.now(), kind:"voice", audio:rd.result, dur};
+    addMsg(m);
+    fbPost("/rooms/"+room+"/chat", m);
+    toast(online ? "أُرسلت البصمة 🎤" : "سُجّلت البصمة هنا فقط — ربط Firebase يوصلها لأصدقائك");
+  };
+  rd.onerror = ()=>toast("تعذّرت قراءة التسجيل");
+  rd.readAsDataURL(blob);
+}
+$("micBtn").onclick = ()=>{ mediaRec ? stopRec(false) : startRec(); };
+$("recSendBtn").onclick = ()=>stopRec(false);
+$("recCancelBtn").onclick = ()=>stopRec(true);
+
+/* ---------- دعوة صديق ومشاركة التطبيق ---------- */
+function inviteLink(){ return location.origin + location.pathname + "?room=" + encodeURIComponent(room); }
+async function shareOrCopy(title, text, url){
+  if(navigator.share){
+    try{ await navigator.share({title, text, url}); return; }
+    catch(err){ if(err && err.name === "AbortError") return; }
+  }
+  try{ await navigator.clipboard.writeText(text + "\n" + url); toast("نُسخ الرابط 📋 الصقه في أي تطبيق تواصل"); }
+  catch(_){ prompt("انسخ الرابط:", url); }
+}
+$("inviteBtn").onclick = ()=>shareOrCopy("Zaylo 🍿",
+  "تعال شاهد معي في «Zaylo» 🍿 " + (roomType==="public" ? "غرفة عامة" : "غرفة خاصة") + (roomTitle ? " «"+roomTitle+"»" : "") + " — ادخل برمز: " + room, inviteLink());
+$("shareAppBtn").onclick = ()=>shareOrCopy("Zaylo 🍿",
+  "جرّب «Zaylo» — شاهد فيديوهات يوتيوب مع أصدقائك بنفس اللحظة مع دردشة وبصمات صوتية 🍿",
+  location.origin + location.pathname);
+
+/* ---------- تصغير على الشاشة (PiP) + إبقاء الشاشة مضيئة ---------- */
+let wakeLock = null, pipWin = null;
+async function toggleWakeLock(){
+  try{
+    if(wakeLock){ await wakeLock.release(); wakeLock = null; toast("أُلغي إبقاء الشاشة مضيئة"); return; }
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", ()=>{ wakeLock = null; });
+    toast("💡 الشاشة ستبقى مضيئة أثناء المشاهدة — متصفحك لا يدعم نافذة عائمة هنا");
+  }catch(_){ toast("التصغير غير مدعوم في هذا المتصفح — جرّب Chrome على أندرويد"); }
+}
+document.addEventListener("visibilitychange", async ()=>{
+  if(document.visibilityState === "visible" && "wakeLock" in navigator && !wakeLock && document.body.dataset.wantWake === "1"){
+    try{ wakeLock = await navigator.wakeLock.request("screen"); }catch(_){}
+  }
+});
+$("pipBtn").onclick = async ()=>{
+  if(!currentVideo){ toast("شغّل فيديو أولاً ثم صغّره 🗔"); return; }
+  if(window.documentPictureInPicture && documentPictureInPicture.requestWindow){
+    try{
+      const t = playerReady ? Math.floor(player.getCurrentTime()||0) : 0;
+      const wasPlaying = playerReady && player.getPlayerState && player.getPlayerState() === 1;
+      pipWin = await documentPictureInPicture.requestWindow({width:420, height:250});
+      const doc = pipWin.document;
+      doc.title = "Zaylo 🍿";
+      doc.body.style.cssText = "margin:0;background:#000;font-family:system-ui,sans-serif";
+      const fr = doc.createElement("iframe");
+      fr.src = "https://www.youtube.com/embed/" + currentVideo + "?autoplay=1&playsinline=1&start=" + t;
+      fr.allow = "autoplay; encrypted-media; picture-in-picture";
+      fr.allowFullscreen = true;
+      fr.style.cssText = "width:100%;height:calc(100% - 34px);border:0;display:block";
+      const note = doc.createElement("div");
+      note.textContent = "نافذة عائمة — الدردشة والمزامنة تبقيان في نافذة Zaylo الأصلية";
+      note.style.cssText = "color:#a49fc4;font-size:12px;text-align:center;padding:8px 6px;direction:rtl";
+      doc.body.append(fr, note);
+      if(playerReady){ applyingRemote = true; player.pauseVideo(); setTimeout(()=>{ applyingRemote=false; }, 800); }
+      const openedAt = Date.now();
+      pipWin.addEventListener("pagehide", ()=>{
+        pipWin = null;
+        if(playerReady && currentVideo){
+          applyingRemote = true;
+          if(wasPlaying){ player.seekTo(t + (Date.now()-openedAt)/1000, true); player.playVideo(); }
+          setTimeout(()=>{ applyingRemote=false; }, 800);
+        }
+        toast("رجع الفيديو للنافذة الأصلية 🎬");
+      });
+      toast("🗔 الفيديو الآن في نافذة عائمة فوق الشاشة");
+      return;
+    }catch(_){ pipWin = null; }
+  }
+  document.body.dataset.wantWake = "1";
+  if("wakeLock" in navigator) toggleWakeLock();
+  else toast("التصغير غير مدعوم هنا — بقاء يوتيوب بعد الخروج من التطبيق يحتاج نسخة أندرويد حقيقية");
+};
+
+/* ---------- نوع الغرفة والغرف العامة والقيادة ---------- */
+$("typePrivate").onclick = ()=>setChosenType("private");
+$("typePublic").onclick = ()=>setChosenType("public");
+function setChosenType(t){
+  chosenType = t;
+  $("typePrivate").classList.toggle("act", t==="private");
+  $("typePublic").classList.toggle("act", t==="public");
+}
+function localPublicRooms(){
+  try{ return JSON.parse(localStorage.getItem("sahra-public-local")||"[]"); }catch(_){ return []; }
+}
+function saveLocalPublic(){
+  if(roomType!=="public") return;
+  const list = localPublicRooms().filter(r=>r.room!==room);
+  list.unshift({room, title:roomTitle||room, ownerName:myName, updatedAt:Date.now()});
+  localStorage.setItem("sahra-public-local", JSON.stringify(list.slice(0,20)));
+}
+async function loadPublicRooms(){
+  const box = $("publicList");
+  let rooms = [];
+  if(online){
+    const data = await fbGet("/publicRooms");
+    const now = Date.now();
+    if(data) rooms = Object.entries(data)
+      .filter(([,v])=>v && now-(v.updatedAt||0) < 120000)
+      .map(([code,v])=>({room:code, title:v.title||code, ownerName:v.ownerName||"", ownerUsername:v.ownerUsername||"", count:v.count||0, updatedAt:v.updatedAt}))
+      .sort((a,b)=>b.updatedAt-a.updatedAt);
+  } else {
+    rooms = localPublicRooms().map(r=>({...r, count:0, local:true}));
+  }
+  box.innerHTML = "";
+  if(!rooms.length){
+    box.innerHTML = '<p class="sub mt">' + (online
+      ? "لا توجد غرف عامة نشطة الآن — أنشئ واحدة واختر «عامة» لتظهر هنا."
+      : "وضع تجريبي بدون Firebase: قائمة الغرف العامة الحقيقية تحتاج ربط قاعدة البيانات (README). الغرف العامة التي تنشئها على هذا الجهاز تظهر هنا محلياً.") + "</p>";
+    return;
+  }
+  rooms.forEach(r=>{
+    const d=document.createElement("div"); d.className="pubroom";
+    const g=document.createElement("div"); g.className="grow";
+    const t=document.createElement("div"); t.textContent="🌍 "+r.title;
+    const sub=document.createElement("div"); sub.className="sub";
+    sub.textContent = (r.ownerName?("القائد: "+r.ownerName+(r.ownerUsername?" @"+r.ownerUsername:"")+" · "):"") + (r.count?("👥 "+r.count+" · "):"") + "الرمز: "+r.room + (r.local?" (محلية)":"");
+    g.append(t,sub);
+    const b=document.createElement("button"); b.textContent="دخول";
+    b.onclick=()=>{ $("room").value=r.room; join(); };
+    d.append(g,b); box.appendChild(d);
+  });
+}
+$("refreshPublicBtn").onclick = loadPublicRooms;
+function updatePublicIndex(){
+  if(roomType!=="public" || !room) return;
+  saveLocalPublic();
+  if(online && leaderId===clientId){
+    const own = members.find(m=>m.id===ownerId) || {};
+    fbPut("/publicRooms/"+room, {title:roomTitle||room, ownerName:own.name||myName,
+      ownerUsername:(own.hideUser ? "" : (own.username||"")), count:members.length||1, updatedAt:Date.now()});
+  }
+}
+function computeLeader(){
+  const present = members.filter(m=>Date.now()-m.at < 20000)
+    .sort((a,b)=>(a.joinedAt-b.joinedAt) || String(a.id).localeCompare(String(b.id)));
+  members = present;
+  leaderId = present.some(m=>m.id===ownerId) ? ownerId : (present.length ? present[0].id : "");
+  renderMembers();
+}
+function renderMembers(){
+  $("presence").textContent = members.length || 1;
+  const leader = members.find(m=>m.id===leaderId);
+  $("leaderName").textContent = leader ? leader.name + (leader.username ? " @" + leader.username : "") : "—";
+  $("roomTypePill").textContent = roomType==="public" ? "🌍 عامة" : "🔒 خاصة";
+  const box = $("members"); box.innerHTML="";
+  members.forEach(m=>{
+    const d=document.createElement("div"); d.className="member";
+    const g=document.createElement("span"); g.className="grow";
+    g.textContent = (m.id===leaderId?"👑 ":"") + m.name + (m.username?" @"+m.username:"") + (m.id===clientId?" (أنت)":"") + (m.id===ownerId && m.id!==leaderId?" · القائد الأصلي":"");
+    d.appendChild(g);
+    if(leaderId===clientId && m.id!==clientId && m.id!==ownerId){
+      const b=document.createElement("button"); b.className="ghost"; b.textContent="طرد 🚫";
+      b.onclick=()=>kickMember(m.id, m.name);
+      d.appendChild(b);
+    }
+    box.appendChild(d);
+  });
+  const bb=$("bannedBox"); bb.innerHTML="";
+  if(leaderId===clientId){
+    Object.entries(kickedMap||{}).forEach(([id,v])=>{
+      if(!v) return;
+      const d=document.createElement("div"); d.className="member";
+      const g=document.createElement("span"); g.className="grow";
+      g.textContent="🚫 مطرود: "+(v.name||id);
+      const b=document.createElement("button"); b.className="ghost"; b.textContent="رفع الطرد";
+      b.onclick=()=>{ delete kickedMap[id]; fbDelete("/rooms/"+room+"/kicked/"+id); renderMembers(); toast("رُفع الطرد — يقدر يدخل من جديد"); };
+      d.append(g,b); bb.appendChild(d);
+    });
+  }
+}
+function kickMember(id, name){
+  if(leaderId!==clientId){ toast("الطرد صلاحية القائد 👑 فقط"); return; }
+  kickedMap[id]={name, by:clientId, at:Date.now()};
+  fbPut("/rooms/"+room+"/kicked/"+id, kickedMap[id]);
+  fbDelete("/rooms/"+room+"/presence/"+id);
+  members = members.filter(m=>m.id!==id);
+  computeLeader();
+  toast("طُرد " + name + " من الغرفة 🚫");
+}
+
+
+/* ---------- يوزرات مميزة لا تتكرر ---------- */
+const RESERVED_USERS = ["admin","zaylo","sahra","support","official","system","root","moderator","vip","netflix","youtube"];
+function validUsername(u){ return /^[a-z][a-z0-9._]{1,19}$/.test(u) && !RESERVED_USERS.includes(u); }
+async function usernameOwner(u){
+  if(online){ const v = await fbGet("/usernames/"+u); return v && v.ownerId ? v.ownerId : null; }
+  try{ const reg = JSON.parse(localStorage.getItem("sahra-usernames-local")||"{}"); return reg[u]||null; }catch(_){ return null; }
+}
+async function claimUsername(u){
+  /* حجز مشروط: قراءة مع ETag ثم كتابة If-Match — إن سبقك أحد يفشل الحجز بدل أن يسرقه */
+  if(!online){
+    const reg = JSON.parse(localStorage.getItem("sahra-usernames-local")||"{}");
+    if(reg[u] && reg[u]!==clientId) return false;
+    reg[u]=clientId; localStorage.setItem("sahra-usernames-local", JSON.stringify(reg));
+    return true;
+  }
+  try{
+    const r = await fetch(db("/usernames/"+u), {headers:{"X-Firebase-ETag":"true"}});
+    const etag = r.headers.get("ETag");
+    const cur = await r.json();
+    if(cur && cur.ownerId && cur.ownerId!==clientId) return false;
+    const w = await fetch(db("/usernames/"+u), {method:"PUT",
+      headers: etag ? {"If-Match":etag} : {},
+      body: JSON.stringify({ownerId:clientId, name:myName, hide:hideMyUser, at:Date.now()})});
+    if(w.status===412) return false; /* سبقك غيرك بلحظة */
+    if(!w.ok) return false;
+    const check = await fbGet("/usernames/"+u); /* إعادة فحص */
+    return !!(check && check.ownerId===clientId);
+  }catch(_){ return false; }
+}
+async function suggestUsernames(base){
+  const cands = [base+"1", base+"7", base+"_"+Math.floor(10+Math.random()*89),
+                 base+"."+Math.floor(10+Math.random()*89), base+Math.floor(100+Math.random()*900)];
+  const free = [];
+  for(const c of cands){ if(validUsername(c) && !(await usernameOwner(c))) free.push(c); if(free.length>=3) break; }
+  const box = $("userSugg"); box.innerHTML="";
+  free.forEach(c=>{
+    const b=document.createElement("button"); b.className="ghost"; b.type="button";
+    b.textContent="@"+c; b.style.direction="ltr";
+    b.onclick=()=>{ $("username").value=c; box.innerHTML=""; };
+    box.appendChild(b);
+  });
+  return free;
+}
+async function ensureUsername(){
+  const u = $("username").value.trim().toLowerCase().replace(/^@/,"");
+  hideMyUser = $("hideUser").checked;
+  if(!u){ toast("اختر يوزرك المميز @ أولاً — الثنائي والثلاثي نادران"); $("username").focus(); return false; }
+  if(!validUsername(u)){
+    toast("اليوزر: حرفان إلى 20، يبدأ بحرف إنجليزي، ثم أحرف/أرقام/نقطة/شرطة سفلية — وبعض الأسماء محجوزة");
+    return false;
+  }
+  const ok = await claimUsername(u);
+  if(!ok){
+    toast("❌ اليوزر @"+u+" مأخوذ — اختر غيره");
+    await suggestUsernames(u);
+    return false;
+  }
+  const prev = localStorage.getItem("sahra-username");
+  if(prev && prev!==u){ /* تحرير اليوزر القديم */
+    if(online){ const v=await fbGet("/usernames/"+prev); if(v&&v.ownerId===clientId) fbDelete("/usernames/"+prev); }
+    else{ try{ const reg=JSON.parse(localStorage.getItem("sahra-usernames-local")||"{}");
+      if(reg[prev]===clientId){ delete reg[prev]; localStorage.setItem("sahra-usernames-local",JSON.stringify(reg)); } }catch(_){} }
+  }
+  myUsername = u;
+  localStorage.setItem("sahra-username", u);
+  localStorage.setItem("sahra-hide-user", hideMyUser ? "1" : "0");
+  $("userSugg").innerHTML="";
+  return true;
+}
+
+/* ---------- مصادر المشاهدة ---------- */
+const SOURCE_BTNS = {youtube:"srcYoutube", web:"srcWeb", netflix:"srcNetflix", screen:"srcScreen", music:"srcMusic", file:"srcFile"};
+function showSource(type){
+  currentSource = type;
+  Object.entries(SOURCE_BTNS).forEach(([k,id])=>$(id).classList.toggle("act", k===type));
+  $("ytPanel").classList.toggle("hidden", type!=="youtube" && type!=="music");
+  $("filePanel").classList.toggle("hidden", type!=="file");
+  $("fileBox").style.display = type==="file" && currentFileUrl ? "block" : "none";
+  $("stage").classList.toggle("music", type==="music");
+  $("webPanel").classList.toggle("hidden", type!=="web");
+  $("netflixPanel").classList.toggle("hidden", type!=="netflix");
+  $("screenPanel").classList.toggle("hidden", type!=="screen");
+  $("webBox").style.display = type==="web" && sourceData.url ? "block" : "none";
+  $("screenBox").style.display = type==="screen" ? "block" : "none";
+  if(type!=="youtube" && type!=="music" && playerReady){ applyingRemote=true; try{player.pauseVideo();}catch(_){} setTimeout(()=>applyingRemote=false,700); }
+  if(type!=="file"){ const fv=$("fileVideo"); if(fv && !fv.paused){ applyingRemote=true; fv.pause(); setTimeout(()=>applyingRemote=false,700); } }
+  if(type!=="screen") stopScreenShare(false);
+  const notes = {
+    youtube:"▶️ يوتيوب: مزامنة تلقائية كاملة للجميع.",
+    web:"🌐 متصفح: الرابط يفتح عند الجميع، والتشغيل داخله يدوي.",
+    netflix:"🎞️ نتفليكس: لا تضمين (DRM) — عدّ تنازلي وابدأوا معاً يدوياً.",
+    screen:"🖥️ مشاركة شاشة: القائد يشارك وباقي الأعضاء يشاهدون بثه.",
+    music:"🎵 وضع موسيقى: رابط يوتيوب موسيقي بنفس مزامنة يوتيوب، بمشغّل مصغّر — اسمعوا سوا.",
+    file:"📁 فيديو شخصي: ملف مباشر أو Google Drive بمشغّل متزامن."};
+  $("sourceNote").textContent = notes[type]||"";
+  applyZoom();
+}
+function broadcastSource(patch){
+  sourceData = {...sourceData, ...patch, type:currentSource, by:clientId, byName:myName, at:Date.now()};
+  if(room) fbPut("/rooms/"+room+"/source", sourceData);
+}
+function chooseSource(type){
+  if(!room) return;
+  if(leaderId!==clientId){ toast("اختيار المصدر صلاحية القائد 👑"); return; }
+  showSource(type);
+  broadcastSource(type==="screen" ? {sharerId:clientId} : {});
+  toast("المصدر الآن: " + ({youtube:"يوتيوب ▶️",web:"متصفح 🌐",netflix:"نتفليكس 🎞️",screen:"مشاركة شاشة 🖥️",music:"موسيقى 🎵",file:"فيديو شخصي 📁"}[type]));
+}
+Object.entries(SOURCE_BTNS).forEach(([k,id])=>{ $(id).onclick = ()=>chooseSource(k); });
+function applyRemoteSource(d){
+  if(!d || !d.type) return;
+  const prevType = currentSource;
+  sourceData = d;
+  showSource(d.type);
+  if(d.type==="web" && d.url){
+    if($("webFrame").src !== d.url) $("webFrame").src = d.url;
+    $("webBox").style.display="block";
+    $("webUrl").value = d.url;
+  }
+  if(d.type==="netflix"){
+    if(d.title) $("netflixTitle").value = d.title;
+    if(d.countdownEndsAt && d.countdownEndsAt > Date.now()-1500) runCountdown(d.countdownEndsAt);
+  }
+  if(d.type==="screen" && d.sharerId && d.sharerId!==clientId) startViewerRtc(d.sharerId);
+  if(d.type==="file" && d.url && d.url!==currentFileUrl) loadFileVideo(d.url, false);
+  if(prevType!==d.type && d.by!==clientId)
+    toast("🎬 " + (d.byName||"القائد") + " بدّل المصدر إلى " + ({youtube:"يوتيوب",web:"المتصفح",netflix:"نتفليكس",screen:"مشاركة الشاشة",music:"الموسيقى",file:"فيديو شخصي"}[d.type]||d.type));
+}
+/* متصفح/رابط عام */
+function cleanWebUrl(v){
+  v = String(v||"").trim();
+  if(!v) return "";
+  if(!/^https?:\/\//i.test(v)) v = "https://" + v;
+  try{ const u=new URL(v); return (u.protocol==="http:"||u.protocol==="https:") ? u.href : ""; }catch(_){ return ""; }
+}
+$("webLoadBtn").onclick = ()=>{
+  if(leaderId!==clientId){ toast("وضع رابط المتصفح صلاحية القائد 👑"); return; }
+  const url = cleanWebUrl($("webUrl").value);
+  if(!url){ toast("اكتب رابطاً صحيحاً يبدأ بـ https://"); return; }
+  if(/netflix\.com/i.test(url)){ toast("نتفليكس لا يُضمَّن (DRM) — استخدم تبويب نتفليكس 🎞️"); return; }
+  if(ytId(url)){ toast("هذا رابط يوتيوب — شغّله من تبويب يوتيوب لمزامنة كاملة ▶️"); return; }
+  sourceData = {...sourceData, url};
+  $("webFrame").src = url;
+  $("webBox").style.display="block";
+  broadcastSource({url});
+  toast("فُتح الرابط عند الجميع 🌐 إن ظهرت مساحة فارغة فالموقع يمنع التضمين — استخدم الفتح الخارجي");
+};
+$("webExternalBtn").onclick = ()=>{
+  const url = cleanWebUrl($("webUrl").value) || sourceData.url;
+  if(!url){ toast("لا يوجد رابط بعد"); return; }
+  window.open(url, "_blank", "noopener");
+};
+/* نتفليكس: فتح خارجي + عدّ تنازلي يدوي */
+$("netflixOpenBtn").onclick = ()=>window.open("https://www.netflix.com", "_blank", "noopener");
+$("netflixSetBtn").onclick = ()=>{
+  if(leaderId!==clientId){ toast("إعلان العنوان صلاحية القائد 👑"); return; }
+  const title = $("netflixTitle").value.trim();
+  broadcastSource({title});
+  sendChat("🎞️ سنشاهد على نتفليكس: " + (title||"—") + " — افتحوه عندكم واستعدوا");
+};
+function runCountdown(endsAt){
+  clearInterval(countdownTimer);
+  const el = $("countdown"); el.classList.remove("hidden");
+  const tick = ()=>{
+    const left = Math.ceil((endsAt - Date.now())/1000);
+    if(left > 0){ el.textContent = left; }
+    else{
+      clearInterval(countdownTimer);
+      el.textContent = "▶️ ابدأوا الآن!";
+      toast("▶️ ابدأوا الآن — اضغطوا تشغيل في نتفليكس");
+      try{ navigator.vibrate && navigator.vibrate([120,60,120]); }catch(_){}
+      setTimeout(()=>el.classList.add("hidden"), 4000);
+    }
+  };
+  tick(); countdownTimer = setInterval(tick, 200);
+}
+$("countdownBtn").onclick = ()=>{
+  if(leaderId!==clientId){ toast("العدّ التنازلي يطلقه القائد 👑"); return; }
+  const endsAt = Date.now() + 6000;
+  broadcastSource({title:$("netflixTitle").value.trim(), countdownEndsAt:endsAt});
+  runCountdown(endsAt);
+  sendChat("⏱️ استعدوا… العدّ التنازلي بدأ، عند «ابدأوا الآن» اضغطوا تشغيل");
+};
+
+/* ---------- مشاركة الشاشة (WebRTC) ---------- */
+const RTC_CFG = {iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
+$("shareScreenBtn").onclick = async ()=>{
+  if(leaderId!==clientId){ toast("مشاركة الشاشة للقائد 👑 — أو سلّم القيادة بترك الغرفة"); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
+    toast("🖥️ متصفحك لا يدعم مشاركة الشاشة من الويب — جرّب Chrome على حاسوب. مشاركة شاشة الجوال الكاملة تحتاج النسخة الأصلية على Google Play");
+    return;
+  }
+  try{
+    localStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30}, audio:true});
+  }catch(err){
+    toast(err && err.name==="NotAllowedError" ? "أُلغيت مشاركة الشاشة أو رُفض الإذن" : "تعذّرت مشاركة الشاشة في هذا المتصفح");
+    return;
+  }
+  rtcRole = "sharer";
+  $("screenVideo").srcObject = localStream;
+  $("screenVideo").muted = true;
+  $("screenBox").style.display="block";
+  $("shareScreenBtn").classList.add("hidden");
+  $("stopScreenBtn").classList.remove("hidden");
+  localStream.getVideoTracks().forEach(t=>t.addEventListener("ended", ()=>stopScreenShare(true)));
+  broadcastSource({sharerId:clientId});
+  toast(online ? "🖥️ شاشتك تُبث لأعضاء الغرفة" : "🖥️ معاينة محلية فقط — ربط Firebase يوصل البث للأعضاء");
+  if(online) listenRtcAsSharer();
+};
+$("stopScreenBtn").onclick = ()=>stopScreenShare(true);
+function stopScreenShare(notify){
+  if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
+  Object.values(rtcPeers).forEach(pc=>{ try{pc.close();}catch(_){} });
+  rtcPeers = {};
+  if(rtcViewerPc){ try{rtcViewerPc.close();}catch(_){} rtcViewerPc=null; }
+  if(esRtc){ esRtc.close(); esRtc=null; }
+  rtcRole = "";
+  const v=$("screenVideo"); if(v.srcObject) v.srcObject=null;
+  $("shareScreenBtn").classList.remove("hidden");
+  $("stopScreenBtn").classList.add("hidden");
+  if(notify && room && currentSource==="screen"){
+    fbDelete("/rooms/"+room+"/rtc");
+    showSource("youtube");
+    broadcastSource({});
+    toast("أُوقفت مشاركة الشاشة");
+  }
+}
+function listenRtcAsSharer(){
+  if(esRtc) esRtc.close();
+  esRtc = listen("/rooms/"+room+"/rtc", async data=>{
+    if(!data || rtcRole!=="sharer" || !localStream) return;
+    for(const [viewerId, node] of Object.entries(data)){
+      if(!node || !node.offer || viewerId===clientId) continue;
+      if(!rtcPeers[viewerId]){
+        const pc = new RTCPeerConnection(RTC_CFG);
+        rtcPeers[viewerId] = pc;
+        localStream.getTracks().forEach(t=>pc.addTrack(t, localStream));
+        pc.onicecandidate = e=>{ if(e.candidate) fbPost("/rooms/"+room+"/rtc/"+viewerId+"/iceSharer", e.candidate.toJSON()); };
+        try{
+          await pc.setRemoteDescription(node.offer);
+          const ans = await pc.createAnswer();
+          await pc.setLocalDescription(ans);
+          fbPut("/rooms/"+room+"/rtc/"+viewerId+"/answer", {type:ans.type, sdp:ans.sdp});
+        }catch(_){}
+      }
+      const pc = rtcPeers[viewerId];
+      if(pc && node.iceViewer){
+        for(const c of Object.values(node.iceViewer)){
+          if(c && !c._seen){ c._seen=1; try{ await pc.addIceCandidate(c); }catch(_){} }
+        }
+      }
+    }
+  });
+}
+async function startViewerRtc(sharerId){
+  if(!online || rtcRole==="sharer") return;
+  if(rtcViewerPc) return; /* متصل أصلاً */
+  rtcRole = "viewer";
+  const pc = new RTCPeerConnection(RTC_CFG);
+  rtcViewerPc = pc;
+  pc.addTransceiver("video", {direction:"recvonly"});
+  pc.addTransceiver("audio", {direction:"recvonly"});
+  pc.ontrack = e=>{
+    $("screenVideo").srcObject = e.streams[0];
+    $("screenVideo").muted = false;
+    $("screenBox").style.display="block";
+  };
+  pc.onicecandidate = e=>{ if(e.candidate) fbPost("/rooms/"+room+"/rtc/"+clientId+"/iceViewer", e.candidate.toJSON()); };
+  pc.onconnectionstatechange = ()=>{
+    if(["failed","disconnected","closed"].includes(pc.connectionState)){
+      toast("انقطع بث الشاشة — قد تكون شبكة أحد الطرفين أو جداراً نارياً (لا يوجد خادم TURN في النموذج)");
+    }
+  };
+  try{
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await fbPut("/rooms/"+room+"/rtc/"+clientId+"/offer", {type:offer.type, sdp:offer.sdp, at:Date.now()});
+  }catch(_){ toast("تعذّر بدء استقبال الشاشة"); return; }
+  if(esRtc) esRtc.close();
+  esRtc = listen("/rooms/"+room+"/rtc/"+clientId, async node=>{
+    if(!node || !rtcViewerPc) return;
+    if(node.answer && !rtcViewerPc.currentRemoteDescription){
+      try{ await rtcViewerPc.setRemoteDescription(node.answer); }catch(_){}
+    }
+    if(node.iceSharer){
+      for(const c of Object.values(node.iceSharer)){
+        if(c && !c._seen){ c._seen=1; try{ await rtcViewerPc.addIceCandidate(c); }catch(_){} }
+      }
+    }
+  });
+}
+
+/* ---------- زوم وملء الشاشة ---------- */
+function applyZoom(){
+  $("zoomVal").textContent = Math.round(zoomLevel*100)+"%";
+  document.querySelectorAll("#playerBox iframe, #webFrame, #screenVideo, #fileVideo")
+    .forEach(el=>{ el.style.transform = "scale("+zoomLevel+")"; });
+  const pb=$("playerBox"); if(pb) pb.style.overflow="hidden";
+}
+$("zoomInBtn").onclick = ()=>{ zoomLevel=Math.min(2.5, +(zoomLevel+0.25).toFixed(2)); applyZoom(); };
+$("zoomOutBtn").onclick = ()=>{ zoomLevel=Math.max(0.5, +(zoomLevel-0.25).toFixed(2)); applyZoom(); };
+$("zoomResetBtn").onclick = ()=>{ zoomLevel=1; applyZoom(); };
+$("fullscreenBtn").onclick = async ()=>{
+  const stage=$("stage");
+  try{
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else if(stage.requestFullscreen) await stage.requestFullscreen();
+    else toast("ملء الشاشة غير مدعوم في هذا المتصفح");
+  }catch(_){ toast("تعذّر ملء الشاشة هنا"); }
+};
+
+
+/* ---------- فيديو شخصي / Google Drive ---------- */
+function driveDirectUrl(v){
+  const m = String(v||"").match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([A-Za-z0-9_-]{10,})/);
+  return m ? "https://drive.google.com/uc?export=download&id=" + m[1] : "";
+}
+function loadFileVideo(url, autoplay){
+  currentFileUrl = url;
+  const fv = $("fileVideo");
+  if(fv.src !== url) fv.src = url;
+  $("fileBox").style.display = "block";
+  $("fileUrl").value = url;
+  applyZoom();
+  if(autoplay) fv.play().catch(()=>toast("اضغط تشغيل لبدء الفيديو"));
+}
+$("fileLoadBtn").onclick = ()=>{
+  if(leaderId!==clientId){ toast("وضع الفيديو الشخصي صلاحية القائد 👑"); return; }
+  let url = cleanWebUrl($("fileUrl").value);
+  if(!url){ toast("اكتب رابطاً صحيحاً"); return; }
+  const drive = driveDirectUrl(url);
+  if(drive) url = drive;
+  else if(!/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url)){
+    toast("الرابط لا يبدو ملف فيديو مباشراً (mp4/webm) ولا رابط Drive — جرّب تبويب المتصفح 🌐"); return;
+  }
+  loadFileVideo(url, true);
+  broadcastSource({url});
+  setTimeout(()=>pushFileState(true), 800);
+  toast("📁 يُشغَّل الفيديو عند الجميع بمزامنة — إن لم يعمل فالملف غير عام أو كبير على Drive");
+};
+(function wireFileEvents(){
+  const fv = $("fileVideo");
+  fv.addEventListener("play", ()=>{ if(!applyingRemote && room && currentSource==="file") pushFileState(true); });
+  fv.addEventListener("pause", ()=>{ if(!applyingRemote && room && currentSource==="file") pushFileState(false); });
+  fv.addEventListener("seeked", ()=>{ if(!applyingRemote && room && currentSource==="file") pushFileState(!fv.paused); });
+  fv.addEventListener("error", ()=>{ if(currentFileUrl) toast("تعذّر تشغيل الملف — تأكد أنه عام (Drive: أي شخص لديه الرابط) وصغير الحجم"); });
+})();
+
+/* ---------- طابور التشغيل ---------- */
+function renderQueue(){
+  const box=$("queueList"); box.innerHTML="";
+  if(!queueItems.length){ box.innerHTML='<p class="sub mt">الطابور فارغ — أي عضو يقدر يضيف فيديو.</p>'; return; }
+  queueItems.forEach((q,i)=>{
+    const d=document.createElement("div"); d.className="qitem";
+    const g=document.createElement("span"); g.className="grow";
+    g.textContent=(i+1)+". ▶️ youtu.be/"+q.videoId+" — أضافه "+(q.name||"عضو")+(q.username?" @"+q.username:"");
+    d.appendChild(g);
+    if(leaderId===clientId){
+      const b=document.createElement("button"); b.className="ghost"; b.textContent="حذف";
+      b.onclick=()=>{ if(online) fbDelete("/rooms/"+room+"/queue/"+q.key);
+        queueItems=queueItems.filter(x=>x.key!==q.key); renderQueue(); };
+      d.appendChild(b);
+    }
+    box.appendChild(d);
+  });
+}
+$("queueAddBtn").onclick = ()=>{
+  if(!room){ toast("ادخل غرفة أولاً"); return; }
+  const id=ytId($("queueUrl").value);
+  if(!id){ toast("رابط يوتيوب غير صحيح"); return; }
+  const item={videoId:id, by:clientId, name:myName, username:myUsername, at:Date.now()};
+  if(online) fbPost("/rooms/"+room+"/queue", item);
+  else{ item.key="local"+Date.now(); queueItems.push(item); renderQueue(); }
+  $("queueUrl").value="";
+  toast("أُضيف للطابور 🎞️");
+};
+$("playNextBtn").onclick = ()=>{
+  if(leaderId!==clientId){ toast("تشغيل التالي صلاحية القائد 👑"); return; }
+  const next=queueItems[0];
+  if(!next){ toast("الطابور فارغ"); return; }
+  if(online) fbDelete("/rooms/"+room+"/queue/"+next.key);
+  queueItems=queueItems.filter(x=>x.key!==next.key); renderQueue();
+  if(currentSource!=="youtube" && currentSource!=="music"){ showSource("youtube"); broadcastSource({}); }
+  loadVideo(next.videoId, 0, true);
+  setTimeout(()=>pushState(true), 1200);
+  toast("⏭️ يُشغَّل التالي عند الجميع");
+};
+
+/* ---------- الأصدقاء: بحث باليوزر ودعوة ---------- */
+function myFriends(){ try{ return JSON.parse(localStorage.getItem("sahra-friends")||"[]"); }catch(_){ return []; } }
+function saveFriends(f){ localStorage.setItem("sahra-friends", JSON.stringify(f.slice(0,100))); }
+function renderFriends(){
+  const box=$("friendsList"); box.innerHTML="";
+  const f=myFriends();
+  if(!f.length){ box.innerHTML='<p class="sub mt">لا أصدقاء بعد — ابحث بيوزر صديقك وأضفه.</p>'; return; }
+  f.forEach(fr=>{
+    const d=document.createElement("div"); d.className="friend";
+    const g=document.createElement("span"); g.className="grow";
+    g.textContent="👤 "+(fr.name||"")+" @"+fr.username;
+    const inv=document.createElement("button"); inv.textContent="دعوة 📨";
+    inv.onclick=()=>{
+      const code = room || $("room").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
+      if(!code){ toast("ادخل غرفة أولاً أو اكتب رمزها ثم ادعُ صديقك"); return; }
+      shareOrCopy("Zaylo 🍿", "@"+fr.username+" تعال شاهد معي في «Zaylo» 🍿 ادخل برمز: "+code,
+        location.origin+location.pathname+"?room="+encodeURIComponent(code));
+    };
+    const del=document.createElement("button"); del.className="ghost"; del.textContent="حذف";
+    del.onclick=()=>{ saveFriends(myFriends().filter(x=>x.username!==fr.username)); renderFriends(); };
+    d.append(g,inv,del); box.appendChild(d);
+  });
+}
+$("friendSearchBtn").onclick = async ()=>{
+  const u=$("friendSearch").value.trim().toLowerCase().replace(/^@/,"");
+  const box=$("friendResult"); box.innerHTML="";
+  if(!validUsername(u)){ toast("اكتب يوزراً صحيحاً مثل @brh"); return; }
+  if(u===myUsername){ toast("هذا يوزرك أنت 😄"); return; }
+  if(!online){ box.innerHTML='<p class="sub mt">البحث عن الأصدقاء يحتاج ربط Firebase (README) — في الوضع التجريبي لا توجد يوزرات أخرى.</p>'; return; }
+  const rec=await fbGet("/usernames/"+u);
+  if(!rec || !rec.ownerId || rec.hide){
+    box.innerHTML='<p class="sub mt">لم يُعثر على @'+u+' — تأكد من اليوزر، أو صاحبه مخفي من البحث.</p>'; return;
+  }
+  const d=document.createElement("div"); d.className="friend";
+  const g=document.createElement("span"); g.className="grow";
+  g.textContent="👤 "+(rec.name||"مستخدم Zaylo")+" @"+u;
+  const b=document.createElement("button"); b.textContent="أضف صديقاً ➕";
+  b.onclick=()=>{
+    const f=myFriends().filter(x=>x.username!==u);
+    f.unshift({username:u, name:rec.name||""}); saveFriends(f); renderFriends();
+    toast("أُضيف @"+u+" لأصدقائك 👥");
+  };
+  d.append(g,b); box.appendChild(d);
+};
+
+/* ---------- محادثة صوتية حية push-to-talk ---------- */
+async function pttStart(e){
+  e.preventDefault();
+  pttHeld = true;
+  if(pttActive) return;
+  if(!room){ toast("ادخل غرفة أولاً"); return; }
+  if(!online){ toast("الصوت الحي يحتاج ربط Firebase للإشارة بين الأجهزة (README)"); return; }
+  const others=members.filter(m=>m.id!==clientId);
+  if(!others.length){ toast("لا أحد غيرك في الغرفة بعد — ادعُ صديقاً 📨"); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast("🎙️ المايك يحتاج متصفحاً حديثاً ورابط HTTPS"); return;
+  }
+  try{ pttStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
+  catch(err){
+    toast(err && err.name==="NotAllowedError" ? "🎙️ رُفض إذن المايك — فعّله من إعدادات المتصفح" : "تعذّر تشغيل المايك");
+    return;
+  }
+  if(!pttHeld){ pttStream.getTracks().forEach(t=>t.stop()); pttStream=null; return; }
+  pttActive=true;
+  $("pttBtn").classList.add("talking"); $("pttBtn").textContent="🔴 تتكلم الآن… اترك للإيقاف";
+  for(const m of others){
+    const pc=new RTCPeerConnection(RTC_CFG); pttPeers[m.id]=pc;
+    pttStream.getTracks().forEach(t=>pc.addTrack(t,pttStream));
+    pc.onicecandidate=ev=>{ if(ev.candidate) fbPost("/rooms/"+room+"/voice/"+m.id+"/"+clientId+"/iceS", ev.candidate.toJSON()); };
+    try{
+      const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
+      await fbPut("/rooms/"+room+"/voice/"+m.id+"/"+clientId, {offer:{type:offer.type,sdp:offer.sdp}, name:myName, username:myUsername, at:Date.now()});
+    }catch(_){}
+  }
+  /* استقبال الردود */
+  if(esVoice) esVoice.close();
+  esVoice=listen("/rooms/"+room+"/voice", async data=>{
+    if(!data) return;
+    /* ردود على عروضي */
+    for(const [targetId,senders] of Object.entries(data)){
+      if(senders && senders[clientId] && pttPeers[targetId]){
+        const node=senders[clientId], pc=pttPeers[targetId];
+        if(node.answer && !pc.currentRemoteDescription){ try{ await pc.setRemoteDescription(node.answer); }catch(_){} }
+        if(node.iceT) for(const c of Object.values(node.iceT))
+          if(c && !c._seen){ c._seen=1; try{ await pc.addIceCandidate(c); }catch(_){} }
+      }
+    }
+    /* عروض واردة إليّ */
+    const mine=data[clientId]||{};
+    for(const [senderId,node] of Object.entries(mine)){
+      if(!node || !node.offer) continue;
+      if(voiceRecv[senderId] && voiceRecv[senderId].sdp===node.offer.sdp) {
+        const pc=voiceRecv[senderId].pc;
+        if(node.iceS) for(const c of Object.values(node.iceS))
+          if(c && !c._seen){ c._seen=1; try{ await pc.addIceCandidate(c); }catch(_){} }
+        continue;
+      }
+      if(voiceRecv[senderId]){ try{voiceRecv[senderId].pc.close();}catch(_){} }
+      const pc=new RTCPeerConnection(RTC_CFG);
+      voiceRecv[senderId]={pc, sdp:node.offer.sdp};
+      pc.addTransceiver("audio",{direction:"recvonly"});
+      pc.ontrack=ev=>{
+        let au=document.getElementById("voice-"+senderId);
+        if(!au){ au=document.createElement("audio"); au.id="voice-"+senderId; au.autoplay=true; document.body.appendChild(au); }
+        au.srcObject=ev.streams[0];
+      };
+      pc.onicecandidate=ev=>{ if(ev.candidate) fbPost("/rooms/"+room+"/voice/"+clientId+"/"+senderId+"/iceT", ev.candidate.toJSON()); };
+      $("talkingNote").textContent="🔊 يتكلم الآن: "+(node.name||"عضو")+(node.username?" @"+node.username:"");
+      try{
+        await pc.setRemoteDescription(node.offer);
+        const ans=await pc.createAnswer(); await pc.setLocalDescription(ans);
+        fbPut("/rooms/"+room+"/voice/"+clientId+"/"+senderId+"/answer", {type:ans.type,sdp:ans.sdp});
+        if(node.iceS) for(const c of Object.values(node.iceS))
+          if(c && !c._seen){ c._seen=1; try{ await pc.addIceCandidate(c); }catch(_){} }
+      }catch(_){}
+    }
+    for(const senderId of Object.keys(voiceRecv)){
+      if(!mine[senderId]){
+        try{voiceRecv[senderId].pc.close();}catch(_){}
+        delete voiceRecv[senderId];
+        const au=document.getElementById("voice-"+senderId); if(au) au.remove();
+        $("talkingNote").textContent="محادثة صوتية حية أثناء المشاهدة عبر WebRTC بين الأجهزة. اضغط وابقَ ضاغطاً، واترك للإيقاف.";
+      }
+    }
+  });
+}
+function pttStop(){
+  pttHeld = false;
+  if(!pttActive) return;
+  pttActive=false;
+  $("pttBtn").classList.remove("talking"); $("pttBtn").textContent="🎙️ اضغط مطوّلاً وتكلم (صوت حي)";
+  if(pttStream){ pttStream.getTracks().forEach(t=>t.stop()); pttStream=null; }
+  Object.entries(pttPeers).forEach(([id,pc])=>{
+    try{pc.close();}catch(_){}
+    if(online && room) fbDelete("/rooms/"+room+"/voice/"+id+"/"+clientId);
+  });
+  pttPeers={};
+}
+$("pttBtn").addEventListener("pointerdown", pttStart);
+["pointerup","pointerleave","pointercancel"].forEach(ev=>$("pttBtn").addEventListener(ev, pttStop));
+function startVoiceListener(){
+  /* مستمع دائم للصوت الوارد حتى دون أن أتكلم */
+  if(!online || esVoice) return;
+  esVoice=listen("/rooms/"+room+"/voice", async data=>{
+    if(pttActive) return; /* مستمع الإرسال يتولى الكل أثناء كلامي */
+    const mine=(data && data[clientId])||{};
+    for(const [senderId,node] of Object.entries(mine)){
+      if(!node || !node.offer) continue;
+      if(voiceRecv[senderId] && voiceRecv[senderId].sdp===node.offer.sdp){
+        const pc=voiceRecv[senderId].pc;
+        if(node.iceS) for(const c of Object.values(node.iceS))
+          if(c && !c._seen){ c._seen=1; try{ await pc.addIceCandidate(c); }catch(_){} }
+        continue;
+      }
+      if(voiceRecv[senderId]){ try{voiceRecv[senderId].pc.close();}catch(_){} }
+      const pc=new RTCPeerConnection(RTC_CFG);
+      voiceRecv[senderId]={pc, sdp:node.offer.sdp};
+      pc.addTransceiver("audio",{direction:"recvonly"});
+      pc.ontrack=ev=>{
+        let au=document.getElementById("voice-"+senderId);
+        if(!au){ au=document.createElement("audio"); au.id="voice-"+senderId; au.autoplay=true; document.body.appendChild(au); }
+        au.srcObject=ev.streams[0];
+      };
+      pc.onicecandidate=ev=>{ if(ev.candidate) fbPost("/rooms/"+room+"/voice/"+clientId+"/"+senderId+"/iceT", ev.candidate.toJSON()); };
+      $("talkingNote").textContent="🔊 يتكلم الآن: "+(node.name||"عضو")+(node.username?" @"+node.username:"");
+      try{
+        await pc.setRemoteDescription(node.offer);
+        const ans=await pc.createAnswer(); await pc.setLocalDescription(ans);
+        fbPut("/rooms/"+room+"/voice/"+clientId+"/"+senderId+"/answer", {type:ans.type,sdp:ans.sdp});
+        if(node.iceS) for(const c of Object.values(node.iceS))
+          if(c && !c._seen){ c._seen=1; try{ await pc.addIceCandidate(c); }catch(_){} }
+      }catch(_){}
+    }
+    for(const senderId of Object.keys(voiceRecv)){
+      if(!mine[senderId]){
+        try{voiceRecv[senderId].pc.close();}catch(_){}
+        delete voiceRecv[senderId];
+        const au=document.getElementById("voice-"+senderId); if(au) au.remove();
+        $("talkingNote").textContent="محادثة صوتية حية أثناء المشاهدة عبر WebRTC بين الأجهزة. اضغط وابقَ ضاغطاً، واترك للإيقاف.";
+      }
+    }
+  });
+}
+
+/* ---------- دخول الغرفة ---------- */
+$("newRoomBtn").onclick = ()=>{ $("room").value = "zaylo-" + Math.random().toString(36).slice(2,7); };
+$("joinBtn").onclick = join;
+async function join(){
+  myName = $("name").value.trim() || "ضيف";
+  room = $("room").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
+  if(!room){ toast("اكتب رمز الغرفة أولاً"); return; }
+  if(!(await ensureUsername())){ room=""; return; }
+  roomTitle = $("roomTitle").value.trim();
+  forcedOut = false; joinedAt = Date.now(); kickedMap = {};
+  if(online){
+    const [meta, kicked] = await Promise.all([fbGet("/rooms/"+room+"/meta"), fbGet("/rooms/"+room+"/kicked")]);
+    kickedMap = kicked || {};
+    if(kickedMap[clientId] && !(meta && meta.ownerId===clientId)){
+      toast("🚫 أنت مطرود من هذه الغرفة — اطلب من القائد رفع الطرد"); room=""; return;
+    }
+    if(meta && meta.ownerId){
+      ownerId = meta.ownerId; roomType = meta.type==="public" ? "public" : "private";
+      roomTitle = meta.title || roomTitle;
+      if(chosenType!==roomType) toast(roomType==="public" ? "هذه غرفة عامة 🌍" : "هذه غرفة خاصة 🔒");
+    } else {
+      ownerId = clientId; roomType = chosenType;
+      await fbPut("/rooms/"+room+"/meta", {type:roomType, title:roomTitle, ownerId, ownerName:myName, createdAt:Date.now()});
+      toast(roomType==="public" ? "أُنشئت غرفة عامة 🌍 وأنت قائدها 👑" : "أُنشئت غرفة خاصة 🔒 وأنت قائدها 👑");
+    }
+  } else {
+    const owners = JSON.parse(localStorage.getItem("sahra-room-owners")||"{}");
+    if(!owners[room]){ owners[room]={ownerId:clientId, type:chosenType, title:roomTitle}; localStorage.setItem("sahra-room-owners", JSON.stringify(owners)); }
+    ownerId = owners[room].ownerId; roomType = owners[room].type; roomTitle = owners[room].title || roomTitle;
+  }
+  localStorage.setItem("sahra-name", myName);
+  $("joinCard").classList.add("hidden");
+  $("publicCard").classList.add("hidden");
+  $("roomCard").classList.remove("hidden");
+  $("queueCard").classList.remove("hidden");
+  $("chatCard").classList.remove("hidden");
+  queueItems=[]; renderQueue();
+  $("roomName").textContent = room;
+  history.replaceState(null,"","?room="+encodeURIComponent(room));
+  members = [{id:clientId, name:myName, username:myUsername, hideUser:hideMyUser, joinedAt, at:Date.now()}];
+  showSource("youtube"); sourceData={};
+  computeLeader();
+  if(online){
+    esState = listen("/rooms/"+room+"/state", applyState);
+    esSource = listen("/rooms/"+room+"/source", applyRemoteSource);
+    esQueue = listen("/rooms/"+room+"/queue", data=>{
+      queueItems = data ? Object.entries(data).filter(([,q])=>q&&q.videoId)
+        .map(([key,q])=>({key,...q})).sort((a,b)=>(a.at||0)-(b.at||0)) : [];
+      renderQueue();
+    });
+    startVoiceListener();
+    esChat = listen("/rooms/"+room+"/chat", data=>{
+      if(!data) return;
+      Object.keys(data).sort().forEach(k=>addMsg(data[k], k));
+    });
+    esMeta = listen("/rooms/"+room+"/meta", meta=>{
+      if(meta && meta.ownerId){ ownerId=meta.ownerId; roomType=meta.type==="public"?"public":"private"; roomTitle=meta.title||roomTitle; computeLeader(); }
+    });
+    esKicked = listen("/rooms/"+room+"/kicked", data=>{
+      kickedMap = data || {};
+      if(kickedMap[clientId] && ownerId!==clientId && !forcedOut){
+        forcedOut = true;
+        toast("🚫 طردك قائد الغرفة");
+        leaveRoom();
+        return;
+      }
+      renderMembers();
+    });
+    const beat = ()=>{
+      fbPut("/rooms/"+room+"/presence/"+clientId, {name:myName, username:myUsername, hideUser:hideMyUser, joinedAt, at:Date.now()});
+      const me = members.find(m=>m.id===clientId); if(me) me.at = Date.now();
+      computeLeader(); updatePublicIndex();
+    };
+    beat(); heartbeat = setInterval(beat, 8000);
+    esPresence = listen("/rooms/"+room+"/presence", data=>{
+      if(!data){ members=[{id:clientId,name:myName,username:myUsername,hideUser:hideMyUser,joinedAt,at:Date.now()}]; computeLeader(); return; }
+      members = Object.entries(data).filter(([,p])=>p).map(([id,p])=>({id, name:p.name||"ضيف", username:p.username||"", hideUser:!!p.hideUser, joinedAt:p.joinedAt||p.at||0, at:p.at||0}));
+      if(!members.some(m=>m.id===clientId)) members.push({id:clientId,name:myName,username:myUsername,hideUser:hideMyUser,joinedAt,at:Date.now()});
+      computeLeader();
+    });
+  } else {
+    updatePublicIndex();
+  }
+  toast("أهلاً " + myName + " 🎉 " + (leaderId===clientId ? "أنت قائد الغرفة 👑" : "شارك رمز الغرفة مع أصدقائك"));
+  const shared = sessionStorage.getItem("sahra-shared");
+  if(shared){ $("ytUrl").value = shared; sessionStorage.removeItem("sahra-shared"); $("loadBtn").click(); }
+}
+function leaveRoom(){
+  const wasRoom = room, wasPublic = roomType==="public", alone = members.length<=1;
+  [esState,esChat,esPresence,esMeta,esKicked,esSource,esQueue,esVoice].forEach(es=>{ if(es) es.close(); });
+  esState=esChat=esPresence=esMeta=esKicked=esSource=esQueue=esVoice=null;
+  pttStop();
+  Object.values(voiceRecv).forEach(v=>{ try{v.pc.close();}catch(_){} }); voiceRecv={};
+  document.querySelectorAll("audio[id^=voice-]").forEach(a=>a.remove());
+  queueItems=[]; currentFileUrl=""; const fv0=$("fileVideo"); fv0.pause(); fv0.removeAttribute("src"); fv0.load();
+  stopScreenShare(false); clearInterval(countdownTimer);
+  currentSource="youtube"; sourceData={}; zoomLevel=1; applyZoom();
+  $("webFrame").src="about:blank";
+  clearInterval(heartbeat);
+  if(online && wasRoom){
+    fbDelete("/rooms/"+wasRoom+"/presence/"+clientId);
+    if(wasPublic && alone) fbDelete("/publicRooms/"+wasRoom);
+  }
+  room=""; currentVideo=""; members=[]; leaderId=""; kickedMap={};
+  $("joinCard").classList.remove("hidden");
+  $("publicCard").classList.remove("hidden");
+  $("roomCard").classList.add("hidden");
+  $("queueCard").classList.add("hidden");
+  $("chatCard").classList.add("hidden");
+  $("chat").innerHTML=""; seenChat.clear();
+  if(playerReady) player.stopVideo();
+  $("playerBox").style.display="none";
+  loadPublicRooms();
+}
+$("leaveBtn").onclick = leaveRoom;
+$("copyBtn").onclick = async ()=>{
+  const link = location.origin + location.pathname + "?room=" + encodeURIComponent(room);
+  try{ await navigator.clipboard.writeText(link); toast("نُسخ رابط الدعوة 📋"); }
+  catch(_){ prompt("انسخ الرابط:", link); }
+};
+
+/* ---------- أزرار التشغيل ---------- */
+$("loadBtn").onclick = ()=>{
+  const id = ytId($("ytUrl").value);
+  if(!id){ toast("الرابط غير صحيح — الصق رابط يوتيوب"); return; }
+  loadVideo(id, 0, true);
+  setTimeout(()=>pushState(true), 1200);
+};
+$("playBtn").onclick = ()=>{ if(currentSource==="file"){ $("fileVideo").play().catch(()=>{}); pushFileState(true); } else if(playerReady){ player.playVideo(); pushState(true); } };
+$("pauseBtn").onclick = ()=>{ if(currentSource==="file"){ $("fileVideo").pause(); pushFileState(false); } else if(playerReady){ player.pauseVideo(); pushState(false); } };
+$("syncBtn").onclick = ()=>{
+  if(!online){ toast("المزامنة تحتاج ربط Firebase"); return; }
+  fetch(db("/rooms/"+room+"/state")).then(r=>r.json()).then(st=>{
+    if(st){ lastStateAt = 0; const keep=st.by; st.by="sync"; applyState(st); st.by=keep; toast("تمت المزامنة 🔄"); }
+    else toast("لا توجد حالة بعد — شغّل فيديو أولاً");
+  }).catch(()=>toast("تعذّرت المزامنة"));
+};
+
+/* ---------- الاستقبال من قائمة «مشاركة» ورابط الدعوة ---------- */
+(function init(){
+  $("name").value = localStorage.getItem("sahra-name") || "";
+  $("username").value = localStorage.getItem("sahra-username") || "";
+  $("hideUser").checked = localStorage.getItem("sahra-hide-user") === "1";
+  const q = new URLSearchParams(location.search);
+  if(q.get("room")) $("room").value = q.get("room");
+  const sharedText = [q.get("url"), q.get("text"), q.get("title")].filter(Boolean).join(" ");
+  const id = ytId(sharedText);
+  if(id){
+    sessionStorage.setItem("sahra-shared", "https://youtu.be/" + id);
+    toast("وصل الفيديو 🎬 ادخل غرفة لتشغيله مع أصدقائك");
+  }
+  loadPublicRooms();
+  renderFriends();
+  window.addEventListener("beforeunload", ()=>{
+    if(online && room) fetch(db("/rooms/"+room+"/presence/"+clientId), {method:"DELETE", keepalive:true}).catch(()=>{});
+  });
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
