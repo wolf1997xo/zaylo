@@ -792,6 +792,14 @@
   /* ورقة المصدر القديمة: لا صناديق اختيار ولا لصق — تبقى لوحات العدّ/المشاركة فقط عند الحاجة */
   #sourceSheet .srcseg,#sourceNote,#ytPanel{display:none!important}
   #sourceBody>label:first-child{display:none!important}
+  /* ===== zaylo-v32: شريط عنوان دائم بمتصفح WEB + تشغيل الرابط الصحيح بالغرفة ===== */
+  #sbBody.embedflush{padding:0;overflow:hidden;display:flex;flex-direction:column}
+  .sb-addrbar{flex:0 0 auto;background:rgba(8,4,30,.92);padding:10px 12px 8px;border-bottom:1px solid rgba(255,255,255,.14);z-index:4}
+  .sb-addrrow{display:flex;gap:8px;align-items:center}
+  .sb-addrrow input{flex:1;min-width:0;border-radius:999px;background:rgba(12,6,45,.9);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:15px;padding:11px 16px;direction:ltr;text-align:left}
+  .sb-addrrow button{flex:0 0 auto;border-radius:999px;padding:11px 16px;font-size:14.5px;font-weight:800}
+  .sb-addrhint{color:#cfc6f5;font-size:12.5px;line-height:1.6;margin-top:7px;text-align:center}
+  #sbBody.embedflush .sb-frame{flex:1;min-height:0;height:auto}
 </style>
 </head>
 <body>
@@ -980,7 +988,7 @@
     <div id="stage" class="mt">
       <div id="stagePh"><div class="spin"></div><div>جارٍ دخول الغرفة…</div></div>
       <div id="playerBox"><div id="player"></div></div>
-      <div id="webBox" class="mediabox"><iframe id="webFrame" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
+      <div id="webBox" class="mediabox"><iframe id="webFrame" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox allow-modals allow-forms" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
       <div id="screenBox" class="mediabox"><video id="screenVideo" autoplay playsinline></video></div>
       <div id="fileBox" class="mediabox"><video id="fileVideo" controls playsinline preload="metadata"></video></div>
       <div id="stageLoad" aria-live="polite"><div class="spin"></div><div>جارٍ فتح الرابط…</div></div>
@@ -2233,12 +2241,39 @@ function cleanWebUrl(v){
   if(!/^https?:\/\//i.test(v)) v = "https://" + v;
   try{ const u=new URL(v); return (u.protocol==="http:"||u.protocol==="https:") ? u.href : ""; }catch(_){ return ""; }
 }
+function isDirectMediaUrl(url){ return /\.(mp4|webm|mov|m4v|m3u8)(\?|#|$)/i.test(String(url||"")); }
+function twitchEmbedUrl(url){
+  const m=String(url||"").match(/twitch\.tv\/(?:videos\/(\d+)|([A-Za-z0-9_]{3,}))/i);
+  if(!m || /^(directory|downloads|jobs|p|settings|subscriptions|wallet)$/i.test(m[2]||"")) return "";
+  const parent=location.hostname||"wolf1997xo.github.io";
+  return "https://player.twitch.tv/?"+(m[1]?("video="+m[1]):("channel="+encodeURIComponent(m[2].toLowerCase())))+"&parent="+encodeURIComponent(parent)+"&muted=false";
+}
+function soundcloudEmbedUrl(url){
+  if(!/soundcloud\.com\//i.test(String(url||"")) || /w\.soundcloud\.com/i.test(url)) return "";
+  return "https://w.soundcloud.com/player/?url="+encodeURIComponent(url)+"&auto_play=true&visual=true";
+}
 $("webLoadBtn").onclick = ()=>{
   if(leaderId!==clientId){ toast("وضع رابط المتصفح صلاحية القائد 👑"); return; }
-  const url = cleanWebUrl($("webUrl").value);
+  let url = cleanWebUrl($("webUrl").value);
   if(!url){ toast("اكتب رابطاً صحيحاً يبدأ بـ https://"); return; }
   if(/netflix\.com/i.test(url)){ toast("نتفليكس لا يُضمَّن (DRM) — استخدم تبويب نتفليكس 🎞️"); return; }
-  if(ytId(url)){ toast("هذا رابط يوتيوب — شغّله من تبويب يوتيوب لمزامنة كاملة ▶️"); return; }
+  const yid = ytId(url);
+  if(yid){
+    showSource("youtube"); broadcastSource({});
+    $("ytUrl").value = url;
+    $("sourceSheet").classList.add("hidden");
+    loadVideo(yid, 0, true); setTimeout(()=>pushState(true), 1200);
+    toast("▶️ يُشغَّل عند الجميع بمزامنة يوتيوب");
+    return;
+  }
+  if(isDirectMediaUrl(url) || driveDirectUrl(url)){
+    showSource("file");
+    $("fileUrl").value = url;
+    $("fileLoadBtn").click();
+    return;
+  }
+  url = twitchEmbedUrl(url) || soundcloudEmbedUrl(url) || url;
+  showSource("web");
   sourceData = {...sourceData, url};
   loadWebFrame(url);
   $("sourceSheet").classList.add("hidden"); broadcastSource({url});
@@ -2457,9 +2492,15 @@ function loadFileVideo(url, autoplay){
   const fv = $("fileVideo");
   if(fv.src !== url) fv.src = url;
   $("fileBox").style.display = "block";
+  $("webBox").style.display = "none";
+  $("playerBox").style.display = "none";
+  $("screenBox").style.display = "none";
   $("fileUrl").value = url;
   applyZoom(); syncStage(); beginStageLoad(false);
-  if(autoplay) fv.play().catch(()=>toast("اضغط تشغيل لبدء الفيديو"));
+  if(autoplay){
+    fv.muted=false;
+    fv.play().catch(()=>{ fv.muted=true; fv.play().then(()=>toast("🔇 يشتغل صامتاً — اضغط الفيديو لرفع الصوت")).catch(()=>toast("اضغط تشغيل لبدء الفيديو")); });
+  }
 }
 $("fileLoadBtn").onclick = ()=>{
   if(leaderId!==clientId){ toast("وضع الفيديو الشخصي صلاحية القائد 👑"); return; }
@@ -2467,7 +2508,7 @@ $("fileLoadBtn").onclick = ()=>{
   if(!url){ toast("اكتب رابطاً صحيحاً"); return; }
   const drive = driveDirectUrl(url);
   if(drive) url = drive;
-  else if(!/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url)){
+  else if(!/\.(mp4|webm|mov|m4v|m3u8)(\?|#|$)/i.test(url)){
     toast("الرابط لا يبدو ملف فيديو مباشراً (mp4/webm) ولا رابط Drive — جرّب تبويب المتصفح 🌐"); return;
   }
   loadFileVideo(url, true);
@@ -4226,14 +4267,16 @@ refreshTopAvatar();
     playWebInRoom(url);
   }
   async function playWebInRoom(url){
+    url=cleanWebUrl(url||"");
+    if(!url){ toast("الصق رابط الفيديو بشريط العنوان أولاً"); return; }
+    if(ytId(url)){ pickVideo(ytId(url),"غرفة مشاهدة 🍿"); return; }
+    if(room && leaderId!==clientId){ toast("اختيار المصدر صلاحية القائد 👑"); return; }
     closeBrowser();
     if(room){
-      if(leaderId!==clientId){ toast("اختيار المصدر صلاحية القائد 👑"); return; }
-      switchTab("home"); showSource("web");
+      switchTab("home");
     } else {
       toast("جارٍ إنشاء غرفتك… 🍿");
       if(!(await createFreshRoom("🌐 مشاهدة ويب"))) return;
-      showSource("web");
     }
     $("webUrl").value=url; $("webLoadBtn").click();
   }
@@ -4649,6 +4692,7 @@ refreshTopAvatar();
       const url=cleanWebUrl(inp.value);
       if(!url){ toast("اكتب رابطاً صحيحاً"); return; }
       if(ytId(url)){ pickVideo(ytId(url),"غرفة مشاهدة 🍿"); return; }
+      if(isDirectMediaUrl(url)){ playWebInRoom(url); return; }
       embedScreen("WEB",url,url);
     };
     inp.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.keyCode===13) btn.click(); }); inp.addEventListener("search",()=>btn.click());
@@ -4682,13 +4726,30 @@ refreshTopAvatar();
   /* ---------- تضمين فعلي: Twitch / SoundCloud / ويب عام ---------- */
   function embedScreen(name,embedUrl,externalUrl,roomUrl){
     openBrowser("embed:"+name,name,externalUrl||embedUrl);
-    body.className="flush";
+    body.className="embedflush";
     body.innerHTML="";
+    const addrBar=el("div","sb-addrbar");
+    const addrRow=el("div","sb-addrrow");
+    const addr=el("input"); addr.type="url"; addr.setAttribute("enterkeyhint","go");
+    addr.placeholder="https://example.com/video";
+    addr.value=roomUrl||externalUrl||embedUrl||"";
+    const goBtn=el("button","ghost","فتح"); goBtn.type="button";
     const frame=el("iframe","sb-frame");
     frame.src=embedUrl;
     frame.setAttribute("allow","autoplay; encrypted-media; fullscreen; picture-in-picture");
     frame.setAttribute("allowfullscreen","");
     frame.setAttribute("referrerpolicy","no-referrer");
+    goBtn.onclick=()=>{
+      const u=cleanWebUrl(addr.value);
+      if(!u){ toast("اكتب رابطاً صحيحاً"); return; }
+      if(ytId(u) || isDirectMediaUrl(u)){ playWebInRoom(u); return; }
+      addr.value=u; curExternal=u; frame.src=u;
+    };
+    addr.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.keyCode===13) goBtn.click(); });
+    addrRow.append(addr,goBtn);
+    addrBar.appendChild(addrRow);
+    addrBar.appendChild(el("div","sb-addrhint","وصلت للفيديو؟ الصق رابطه هنا واضغط «شغّله عند الجميع» — المتصفح ما يقدر يقرأ رابط الصفحة داخل الموقع."));
+    body.appendChild(addrBar);
     body.appendChild(frame);
     const bar=el("div","sb-fallback");
     bar.style.inset="auto 14px calc(14px + env(safe-area-inset-bottom,0px)) 14px";
@@ -4696,9 +4757,9 @@ refreshTopAvatar();
     const row=el("div"); row.style.cssText="display:flex;gap:9px;flex-wrap:wrap;justify-content:center";
     const play=el("button",null,"▶️ شغّله عند الجميع في الغرفة"); play.type="button";
     play.style.borderRadius="999px";
-    play.onclick=()=>playWebInRoom(roomUrl||embedUrl);
+    play.onclick=()=>playWebInRoom(addr.value||roomUrl||embedUrl);
     const ext=el("button","ghost","فتح خارجياً ↗"); ext.type="button"; ext.style.borderRadius="999px";
-    ext.onclick=()=>window.open(externalUrl||embedUrl,"_blank","noopener");
+    ext.onclick=()=>window.open(cleanWebUrl(addr.value)||externalUrl||embedUrl,"_blank","noopener");
     const hide=el("button","ghost","إخفاء"); hide.type="button"; hide.style.borderRadius="999px";
     hide.onclick=()=>bar.remove();
     row.append(play,ext,hide); bar.appendChild(row);
