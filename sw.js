@@ -1,12 +1,15 @@
 // عامل خدمة: الكاش أولاً لفتح فوري، والتحديث بالخلفية (stale-while-revalidate)
-const CACHE = "zaylo-v22";
+// v23: تثبيت يتجاوز كاش HTTP، تفعيل فوري + إشعار الصفحات حتى تُعيد التحميل تلقائياً
+const CACHE = "zaylo-v23";
 const ASSETS = ["./", "index.html", "manifest.json"];
 
 self.addEventListener("install", e => {
-  // كل ملف لوحده: فشل ملف واحد لا يلغي التثبيت كله
+  // اجلب النسخة الجديدة من الشبكة مباشرة (تجاوز كاش HTTP) حتى لا يعلق المستخدم على نسخة قديمة
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => Promise.allSettled(ASSETS.map(a => c.add(a))))
+      .then(c => Promise.allSettled(ASSETS.map(a =>
+        fetch(a, { cache: "reload" }).then(res => { if (res && res.ok) return c.put(a, res); })
+      )))
       .then(() => self.skipWaiting())
   );
 });
@@ -16,6 +19,8 @@ self.addEventListener("activate", e => {
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: "window" }))
+      .then(clients => clients.forEach(c => c.postMessage({ type: "zaylo-update" })))
   );
 });
 
@@ -47,7 +52,7 @@ self.addEventListener("fetch", e => {
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(hit => {
       if (hit) {
-        // افتح فوراً من الكاش، والتحديث يكمل بالخلفية للزيارة القادمة
+        // افتح فوراً من الكاش، والتحديث يكمل بالخلفية
         e.waitUntil(revalidate);
         return hit;
       }

@@ -218,12 +218,20 @@
   #fabCreate{bottom:104px;inset-inline-end:20px;width:70px;height:70px;background:#fff;color:#111;font-size:40px;font-weight:300;box-shadow:0 12px 30px rgba(0,0,0,.55)}
   nav{background:rgba(10,5,35,.94)}
   /* مصدر المشاهدة: شبكة شعارات بيضاء عمودين */
-  .srcgrid{grid-template-columns:1fr 1fr;gap:4px 18px;margin:10px 0}
-  .srctile{background:none;border:0;border-radius:14px;padding:20px 4px;font-size:27px;font-weight:800;letter-spacing:-.5px;direction:ltr;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+  .srcgrid{display:block;margin:6px 0 10px}
+  .srcpage{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;animation:srcIn .3s ease}
+  @keyframes srcIn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+  .srctile{background:none;border:0;border-radius:14px;padding:21px 4px;font-size:30px;font-weight:800;letter-spacing:-.5px;direction:ltr;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5);min-height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .srctile.script{font-style:italic;font-weight:700}
+  .srctile.wide{letter-spacing:1.5px}
+  .srctile .djsub{font-size:15px;font-weight:800;vertical-align:sub}
+  .srctile .livebox{background:#fff;color:#3a2a6e;border-radius:9px;padding:1px 9px;font-size:19px;margin-inline-end:6px;text-shadow:none}
   .srctile .ic{font-size:24px}
   .srctile:active{background:rgba(255,255,255,.12)}
   .srctile small{display:block;font-size:12px;font-weight:400;color:#d8ccff;direction:rtl}
-  #srcNext{position:fixed;bottom:104px;inset-inline-end:20px;width:70px;height:70px;border-radius:50%;background:#fff;color:#111;font-size:32px;z-index:7;box-shadow:0 12px 30px rgba(0,0,0,.55);padding:0}
+  #srcNext{position:fixed;bottom:calc(26px + env(safe-area-inset-bottom,0px));right:20px;left:auto;width:76px;height:76px;border-radius:50%;background:#fff;color:#111;font-size:40px;font-weight:300;z-index:7;box-shadow:0 12px 30px rgba(0,0,0,.55);padding:0;display:flex;align-items:center;justify-content:center}
+  #srcNext svg{width:34px;height:34px;transition:transform .3s ease}
+  #srcNext.back svg{transform:rotate(180deg)}
   /* الغرفة */
   #roomCard{background:rgba(5,3,18,.94);border:0;border-radius:22px;padding:0 0 14px;overflow:hidden}
   #roomTop{display:flex;align-items:center;gap:14px;background:#000;padding:12px 16px}
@@ -879,28 +887,31 @@
 
 
 <main class="wrap hidden" id="tabCreate">
-  <div class="hsearch"><span class="sic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M15.8 15.8L21 21"/><path d="M9.3 7.9v5.2l4.4-2.6z" fill="currentColor" stroke="none"/></svg></span><input id="srcSearch" placeholder="بحث" maxlength="80"></div><h2 class="secttl">اختر مصدرك وابدأ غرفتك</h2>
-  <p class="sub">مثل Rave: اضغط المصدر، اختر شنو تشاهد، وغرفتك تشتغل فوراً — أصدقاؤك يدخلون من الخلاصة أو بدعوة من داخل الغرفة.</p>
+  <div class="hsearch"><span class="sic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M15.8 15.8L21 21"/></svg></span><input id="srcSearch" placeholder="بحث" maxlength="80"></div>
   <div class="srcgrid" id="srcGrid">
+    <div class="srcpage" id="srcPage1">
     <button type="button" class="srctile" data-tile="youtube">YouTube</button>
-    <button type="button" class="srctile" data-ext="X|https://x.com">𝕏</button>
-    <button type="button" class="srctile" data-src="web" data-weburl="https://soundcloud.com">☁️ SoundCloud</button>
-    <button type="button" class="srctile" data-ext="Netflix|https://www.netflix.com">NETFLIX</button>
+    <button type="button" class="srctile" data-ext="X|https://x.com" style="font-size:44px;font-weight:300">𝕏</button>
+    <button type="button" class="srctile" data-src="web" data-weburl="https://soundcloud.com" style="font-size:24px">SoundCloud</button>
+    <button type="button" class="srctile wide" data-ext="Netflix|https://www.netflix.com">NETFLIX</button>
     <button type="button" class="srctile" data-ext="Prime Video|https://www.primevideo.com">prime</button>
-    <button type="button" class="srctile" data-ext="Disney+|https://www.disneyplus.com">Disney+</button>
-    <button type="button" class="srctile" data-ext="Crunchyroll|https://www.crunchyroll.com">Crunchyroll</button>
+    <button type="button" class="srctile script" data-ext="Disney+|https://www.disneyplus.com">Disney+</button>
+    <button type="button" class="srctile" data-ext="Crunchyroll|https://www.crunchyroll.com" style="font-size:25px">Crunchyroll</button>
     <button type="button" class="srctile" data-ext="Twitch|https://www.twitch.tv">twitch</button>
-    <button type="button" class="srctile" data-tile="live">▶ LIVE</button>
-    <button type="button" class="srctile" data-tile="playlist">Playlist</button>
+    <button type="button" class="srctile" data-tile="live"><span><span class="livebox">▶</span>LIVE</span></button>
+    <button type="button" class="srctile script" data-tile="playlist">Playlist</button>
     <button type="button" class="srctile" data-src="file">Drive</button>
     <button type="button" class="srctile" data-tile="photos">✿ Photos</button>
-    <button type="button" class="srctile" data-src="web">🌐 WEB</button>
+    <button type="button" class="srctile wide" data-src="web">WEB</button>
+    <button type="button" class="srctile" data-tile="dj"><span>zaylo<span class="djsub">DJ</span></span></button>
+    <button type="button" class="srctile script" data-tile="karaoke">Karaoke</button>
+    </div>
+    <div class="srcpage hidden" id="srcPage2">
     <button type="button" class="srctile" data-tile="google">Google<small>متصفح بحث</small></button>
-    <button type="button" class="srctile" data-tile="dj"><span class="wm">zaylo</span><small>DJ — موسيقى</small></button>
-    <button type="button" class="srctile" data-tile="karaoke">Karaoke</button>
     <button type="button" class="srctile" data-tile="likes">♡ Likes</button>
     <button type="button" class="srctile" data-tile="history">History</button>
-    <button type="button" class="srctile" data-src="screen">🖥️<small>مشاركة شاشة</small></button>
+    <button type="button" class="srctile" data-src="screen">Screen<small>مشاركة شاشة</small></button>
+    </div>
   </div>
   <div class="searchbar">
     <input id="ytSearch" placeholder="🔍 ابحث: أغنية، مباراة، فيلم، مسلسل…" maxlength="80">
@@ -1014,7 +1025,7 @@
 <button id="topFriends" class="hidden" aria-hidden="true" tabindex="-1"></button>
 </aside>
 <button id="fabCreate" title="أنشئ غرفة">+</button>
-<button id="srcNext" class="hidden" title="التالي">›</button>
+<button id="srcNext" class="hidden" title="التالي" aria-label="التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
 <nav>
   <button id="navHome" class="act"><span class="ic">🏠</span>الرئيسية</button>
   <button id="navFriends"><span class="ic">👥</span>أصدقاء</button>
@@ -2844,10 +2855,39 @@ function renderAvatarPicker(){
     if(online && room) fetch(db("/rooms/"+room+"/presence/"+clientId), {method:"DELETE", keepalive:true}).catch(()=>{});
   });
   if("serviceWorker" in navigator){
+    let updReloading=false;
+    const applyUpdate=()=>{
+      if(updReloading) return;
+      const inRoom = !!room || document.body.classList.contains("inroom");
+      if(inRoom){
+        toast("✨ تحديث متوفر — اضغط هنا لتطبيقه");
+        const el=$("toast");
+        el.style.cursor="pointer";
+        el.onclick=()=>{ el.onclick=null; sessionStorage.setItem("zaylo-upd", String(Date.now())); location.reload(); };
+        return;
+      }
+      const last=+sessionStorage.getItem("zaylo-upd")||0;
+      if(Date.now()-last < 30000) return; // حماية من حلقة إعادة تحميل
+      updReloading=true;
+      sessionStorage.setItem("zaylo-upd", String(Date.now()));
+      location.reload();
+    };
     navigator.serviceWorker.addEventListener("message", e=>{
-      if(e.data && e.data.type==="zaylo-update") toast("✨ تحديث متوفر — حدّث الصفحة لتطبيقه");
+      if(e.data && e.data.type==="zaylo-update") applyUpdate();
     });
-    window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+    let hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", ()=>{
+      if(!hadController){ hadController=true; return; } // أول تثبيت: لا إعادة تحميل
+      applyUpdate();
+    });
+    const registerSW=()=>navigator.serviceWorker.register("sw.js").then(reg=>{
+      const check=()=>{ if(document.visibilityState==="visible") reg.update().catch(()=>{}); };
+      document.addEventListener("visibilitychange", check);
+      setInterval(check, 15*60*1000);
+      check();
+    }).catch(()=>{});
+    if(document.readyState==="complete") registerSW();
+    else window.addEventListener("load", registerSW);
   }
 })();
 
@@ -3014,7 +3054,8 @@ $("homeSearchBtn").onclick=()=>{
 };
 $("homeSearch").addEventListener("keydown", e=>{ if(e.key==="Enter") $("homeSearchBtn").click(); });
 $("homeGlobe").onclick=()=>{ loadPublicRooms(); toast("🌐 الغرف العامة الشغّالة الآن"); };
-$("srcSearch").addEventListener("keydown", e=>{ if(e.key==="Enter"){ $("ytSearch").value=$("srcSearch").value; ytSearch(); } });
+$("srcSearch").addEventListener("keydown", e=>{ if(e.key==="Enter"){ $("ytSearch").value=$("srcSearch").value; ytSearch(); $("searchResults").scrollIntoView({behavior:"smooth"}); } });
+$("srcSearch").addEventListener("focus", ()=>{ if(!$("searchResults").children.length) loadTrending(); });
 $("notifBtn").onclick=async ()=>{
   if(IS_IOS && !IS_STANDALONE){ toast("📲 على آيفون: ثبّت zaylo أولاً (مشاركة ⬆ ← أضف إلى الشاشة الرئيسية) ثم فعّل الإشعارات من داخل التطبيق"); return; }
   if(!("Notification" in window)){ toast("الإشعارات غير مدعومة في هذا المتصفح"); return; }
@@ -3151,8 +3192,20 @@ $("adultHide").addEventListener("change", ()=>{
   ["name","username","bio"].forEach(id=>$(id).addEventListener("change", refreshProfile));
 })();
 setInterval(()=>{ localStorage.setItem("sahra-time-sec", String((+localStorage.getItem("sahra-time-sec")||0)+30)); }, 30000);
-setInterval(()=>{ $("srcNext").classList.toggle("hidden", curTab!=="create"); }, 600);
-$("srcNext").onclick=()=>{ $("ytSearch").focus(); $("ytSearch").scrollIntoView({behavior:"smooth",block:"center"}); };
+let srcPage=1, _prevTab="home";
+function setSrcPage(n){
+  srcPage=n;
+  $("srcPage1").classList.toggle("hidden", n!==1);
+  $("srcPage2").classList.toggle("hidden", n!==2);
+  $("srcNext").classList.toggle("back", n===2);
+  $("srcNext").title = n===2 ? "رجوع" : "التالي";
+}
+setInterval(()=>{
+  $("srcNext").classList.toggle("hidden", curTab!=="create" || !!room);
+  if(curTab==="create" && _prevTab!=="create") setSrcPage(1);
+  _prevTab=curTab;
+}, 600);
+$("srcNext").onclick=()=>setSrcPage(srcPage===1?2:1);
 /* شاشة البداية */
 requestAnimationFrame(()=>requestAnimationFrame(()=>{ const sp=$("splash"); if(sp){ sp.classList.add("gone"); setTimeout(()=>sp.remove(), 300); } }));
 refreshTopAvatar();
