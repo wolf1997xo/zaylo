@@ -1588,7 +1588,7 @@ async function claimUsername(u){
   /* حجز مشروط: قراءة مع ETag ثم كتابة If-Match — إن سبقك أحد يفشل الحجز بدل أن يسرقه */
   if(!online){
     const reg = JSON.parse(localStorage.getItem("sahra-usernames-local")||"{}");
-    if(reg[u] && reg[u]!==clientId) return false;
+    if(reg[u] && reg[u]!==clientId) return "taken";
     reg[u]=clientId; localStorage.setItem("sahra-usernames-local", JSON.stringify(reg));
     return true;
   }
@@ -1596,23 +1596,23 @@ async function claimUsername(u){
     const ctl1=new AbortController(); const to1=setTimeout(()=>ctl1.abort(),3500); const r = await fetch(db("/usernames/"+u), {headers:{"X-Firebase-ETag":"true"},signal:ctl1.signal}); clearTimeout(to1);
     const etag = r.headers.get("ETag");
     const cur = await r.json();
-    if(cur && cur.ownerId && cur.ownerId!==clientId) return false;
+    if(cur && cur.ownerId && cur.ownerId!==clientId) return "taken";
     const ctl2=new AbortController(); const to2=setTimeout(()=>ctl2.abort(),3500);
     const w = await fetch(db("/usernames/"+u), {method:"PUT", signal:ctl2.signal,
       headers: etag ? {"If-Match":etag} : {},
       body: JSON.stringify({ownerId:clientId, name:myName, hide:hideMyUser, bio:($("bio").value||"").trim().slice(0,80), av:myAvatar, at:Date.now()})});
     clearTimeout(to2);
-    if(w.status===412) return false; /* سبقك غيرك بلحظة */
-    if(!w.ok) return false;
+    if(w.status===412) return "taken"; /* سبقك غيرك بلحظة */
+    if(!w.ok) return "error";
     const check = await fbGet("/usernames/"+u); /* إعادة فحص */
-    return !!(check && check.ownerId===clientId);
-  }catch(_){ return false; }
+    return (check && check.ownerId===clientId) ? true : "error";
+  }catch(_){ return "error"; }
 }
 async function suggestUsernames(base){
   const cands = [base+"1", base+"7", base+"_"+Math.floor(10+Math.random()*89),
                  base+"."+Math.floor(10+Math.random()*89), base+Math.floor(100+Math.random()*900)];
-  const free = [];
-  for(const c of cands){ if(validUsername(c) && !(await usernameOwner(c))) free.push(c); if(free.length>=3) break; }
+  const owners = await Promise.all(cands.map(c=>validUsername(c) ? usernameOwner(c) : Promise.resolve("x")));
+  const free = cands.filter((c,i)=>validUsername(c) && !owners[i]).slice(0,3);
   const box = $("userSugg"); box.innerHTML="";
   free.forEach(c=>{
     const b=document.createElement("button"); b.className="ghost"; b.type="button";
@@ -1622,38 +1622,60 @@ async function suggestUsernames(base){
   });
   return free;
 }
-async function ensureUsername(){
-  let u = $("username").value.trim().toLowerCase().replace(/^@/,"");
-  hideMyUser = $("hideUser").checked;
-  if(!u){ /* دخول سريع: يوزر تلقائي يُحفظ، وتقدر تغيّره من «حسابي» */
-    u = "z" + Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,"x");
-    if(!u){ toast("تعذّر إنشاء يوزر تلقائي — اختر يوزرك من «حسابي»"); switchTab("profile"); return false; }
-    $("username").value = u;
-  }
-  if(!validUsername(u)){
-    toast("اليوزر: حرفان إلى 20، يبدأ بحرف إنجليزي، ثم أحرف/أرقام/نقطة/شرطة سفلية — وبعض الأسماء محجوزة");
-    return false;
-  }
-  if(localStorage.getItem("sahra-username")===u && localStorage.getItem("sahra-user-claimed")==="1"){
-    myUsername=u; localStorage.setItem("sahra-hide-user", hideMyUser ? "1" : "0"); $("userSugg").innerHTML=""; return true;
-  }
-  const ok = await claimUsername(u);
-  if(!ok){
-    toast("❌ اليوزر @"+u+" مأخوذ — اختر غيره");
-    await suggestUsernames(u);
-    return false;
-  }
-  const prev = localStorage.getItem("sahra-username");
-  if(prev && prev!==u){ /* تحرير اليوزر القديم */
-    if(online){ const v=await fbGet("/usernames/"+prev); if(v&&v.ownerId===clientId) fbDelete("/usernames/"+prev); }
-    else{ try{ const reg=JSON.parse(localStorage.getItem("sahra-usernames-local")||"{}");
-      if(reg[prev]===clientId){ delete reg[prev]; localStorage.setItem("sahra-usernames-local",JSON.stringify(reg)); } }catch(_){} }
-  }
+function genUsername(base){
+  const stem = (base||"z").replace(/[^a-z0-9]/g,"").slice(0,12) || "z";
+  return (stem + Math.random().toString(36).slice(2,7).replace(/[^a-z0-9]/g,"x")).slice(0,20);
+}
+function saveUsernameLocal(u){
   myUsername = u;
-  localStorage.setItem("sahra-user-claimed","1");
   localStorage.setItem("sahra-username", u);
   localStorage.setItem("sahra-hide-user", hideMyUser ? "1" : "0");
-  $("userSugg").innerHTML="";
+  const el=$("username"); if(el) el.value = u;
+  const sg=$("userSugg"); if(sg) sg.innerHTML="";
+}
+async function claimInBackground(u, tries){
+  /* حجز بالخلفية: لا يعطّل الدخول أبداً */
+  try{
+    const r = await claimUsername(u);
+    if(r===true){ if(myUsername===u) localStorage.setItem("sahra-user-claimed","1"); return; }
+    if(r==="taken" && tries>0 && myUsername===u){
+      const nu = genUsername(u); saveUsernameLocal(nu);
+      toast("يوزرك صار @"+nu);
+      claimInBackground(nu, tries-1); return;
+    }
+    if(r==="error" && tries>0) setTimeout(()=>claimInBackground(u, tries-1), 5000);
+  }catch(_){}
+}
+/* تغيير اليوزر صراحة من الملف: تنبيه + اقتراحات، بدون منع أي شيء */
+document.addEventListener("change", async e=>{
+  if(e.target.id!=="username") return;
+  const u = e.target.value.trim().toLowerCase().replace(/^@/,"");
+  if(!u || u===myUsername) return;
+  if(!validUsername(u)){ toast("اليوزر: حرفان إلى 20، يبدأ بحرف إنجليزي"); return; }
+  const owner = await usernameOwner(u).catch(()=>null);
+  if(owner && owner!==clientId){ toast("اليوزر @"+u+" مأخوذ — جرّب واحداً من المقترحات"); suggestUsernames(u); }
+});
+async function ensureUsername(){
+  /* قاعدة ثابتة: اليوزر لا يمنع دخول الغرفة أبداً */
+  let u = $("username").value.trim().toLowerCase().replace(/^@/,"");
+  hideMyUser = $("hideUser").checked;
+  if(!u || !validUsername(u)) u = genUsername(u || "z");
+  if(localStorage.getItem("sahra-username")===u && localStorage.getItem("sahra-user-claimed")==="1"){
+    saveUsernameLocal(u); return true;
+  }
+  saveUsernameLocal(u); /* ندخل به فوراً، والحجز يتحقق بالخلفية بمهلة قصيرة */
+  const verdict = await Promise.race([
+    claimUsername(u).catch(()=>"error"),
+    new Promise(res=>setTimeout(()=>res("slow"), 4000))
+  ]);
+  if(verdict===true){ localStorage.setItem("sahra-user-claimed","1"); }
+  else if(verdict==="taken"){
+    const nu = genUsername(u); saveUsernameLocal(nu);
+    toast("يوزرك صار @"+nu);
+    claimInBackground(nu, 3);
+  } else {
+    claimInBackground(u, 2); /* شبكة بطيئة/فشل: ندخل ونعيد الحجز بالخلفية */
+  }
   return true;
 }
 
@@ -2231,7 +2253,8 @@ function showRoomShell(){
   const ph=$("stagePh"); if(ph) ph.querySelector("div:last-child").textContent="جارٍ دخول الغرفة…";
   if(!$("chatSkel")){ const sk=document.createElement("div"); sk.id="chatSkel";
     sk.innerHTML='<div class="skel" style="width:55%"></div><div class="skel" style="width:75%"></div><div class="skel" style="width:45%"></div>';
-    $("chat").prepend(sk); }
+    $("chat").prepend(sk);
+    setTimeout(()=>{ const s2=$("chatSkel"); if(s2) s2.remove(); }, 6000); }
 }
 function hideRoomShell(){
   const sk=$("chatSkel"); if(sk) sk.remove();
@@ -2244,7 +2267,14 @@ async function join(){
   room = $("room").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
   if(!room){ toast("اكتب رمز الغرفة أولاً"); return; }
   showRoomShell(); /* واجهة فورية قبل أي شبكة */
-  if(!(await ensureUsername())){ room=""; hideRoomShell(); return; }
+  const joinWatchdog = setTimeout(()=>{ /* لا تعليق أبداً على «جارٍ الدخول» */
+    const sk=$("chatSkel"); if(sk) sk.remove();
+    const ph=$("stagePh");
+    if(ph && ph.querySelector("div:last-child").textContent.includes("جارٍ دخول"))
+      ph.querySelector("div:last-child").textContent = "اختر فيديو للبدء من 🔍";
+  }, 8000);
+  window.__clearJoinWatchdog = ()=>clearTimeout(joinWatchdog);
+  await ensureUsername(); /* لا يفشل أبداً: اليوزر لا يمنع الدخول */
   roomTitle = $("roomTitle").value.trim();
   forcedOut = false; joinedAt = Date.now(); kickedMap = {};
   if(online){
@@ -2278,6 +2308,8 @@ async function join(){
   localStorage.setItem("sahra-bio", ($("bio").value||"").trim());
   localStorage.setItem("sahra-rooms-joined", String((+localStorage.getItem("sahra-rooms-joined")||0)+1));
   renderProfileStats(); pushGlobalPresence();
+  if(window.__clearJoinWatchdog) window.__clearJoinWatchdog();
+  { const ph=$("stagePh"); if(ph) ph.querySelector("div:last-child").textContent="اختر فيديو للبدء من 🔍"; }
   { const sk=$("chatSkel"); if(sk) sk.remove(); }
   $("chat").appendChild(document.querySelector(".nowrow"));
   knownMembers = new Set([clientId]); firstPresence = true; adminNoticeShown = false;
