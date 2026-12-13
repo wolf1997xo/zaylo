@@ -763,6 +763,35 @@
     body.inroom #stage{flex:1 1 auto;height:auto;min-height:0}
     body.inroom #stage.music{height:130px;min-height:130px;flex:0 0 130px}
   }
+
+  /* ===== zaylo-v30: تنبيه صغير أسفل الشاشة + شبكة مصادر كاملة داخل الغرفة ===== */
+  #toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom,0px));left:50%;right:auto;
+    transform:translateX(-50%) translateY(18px);opacity:0;pointer-events:auto;z-index:130;
+    max-width:min(88vw,420px);max-height:64px;border-radius:999px;padding:8px 16px;
+    font-size:13px;line-height:1.5;background:rgba(20,14,44,.92);color:#fff;
+    border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 24px rgba(0,0,0,.45);
+    transition:transform .25s ease,opacity .25s ease}
+  #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  #chat .sysmsg.welcomemsg{direction:rtl;justify-content:flex-start;font-size:16px}
+  /* شبكة المصادر داخل الغرفة: نفس شاشة أول دخول، بملء الشاشة فوق الغرفة */
+  body.roomgrid #tabCreate{position:fixed;inset:0;z-index:55;max-width:none;margin:0;
+    overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(130px + env(safe-area-inset-bottom,0px));
+    background:radial-gradient(560px 420px at 88% 0%,rgba(255,140,40,.5),transparent 62%),radial-gradient(640px 520px at 8% 18%,rgba(40,90,255,.7),transparent 65%),radial-gradient(720px 620px at 55% 105%,rgba(140,40,255,.6),transparent 68%),linear-gradient(180deg,#24106b,#170a45 55%,#0d0630)}
+  body.roomgrid #tabCreate .searchbar,body.roomgrid #tabCreate .seg,
+  body.roomgrid #searchStatus,body.roomgrid #searchResults,
+  body.roomgrid #tabCreate details.fold{display:none!important}
+  body.roomgrid #srcNext{display:flex!important;z-index:56}
+  #gridClose{display:none}
+  body.roomgrid #gridClose{display:flex;position:fixed;z-index:56;
+    top:calc(12px + env(safe-area-inset-top,0px));inset-inline-end:14px;
+    width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;
+    align-items:center;justify-content:center;padding:0}
+  #gridClose svg{width:22px;height:22px}
+  body.roomgrid #tabCreate .hsearch{margin-inline-end:58px}
+  /* ورقة المصدر القديمة: لا صناديق اختيار ولا لصق — تبقى لوحات العدّ/المشاركة فقط عند الحاجة */
+  #sourceSheet .srcseg,#sourceNote,#ytPanel{display:none!important}
+  #sourceBody>label:first-child{display:none!important}
 </style>
 </head>
 <body>
@@ -1175,6 +1204,7 @@
 </aside>
 <button id="fabCreate" title="أنشئ غرفة">+</button>
 <button id="srcNext" class="hidden" title="التالي" aria-label="التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+<button id="gridClose" title="رجوع للغرفة" aria-label="رجوع للغرفة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
 <nav>
   <button id="navHome" class="act"><span class="ic">🏠</span>الرئيسية</button>
   <button id="navFriends"><span class="ic">👥</span>أصدقاء</button>
@@ -1249,7 +1279,7 @@ let extService = {name:"Netflix", url:"https://www.netflix.com"};
 const seenChat = new Set();
 
 let toastTimer=null;
-function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3000); }
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2500); }
 /* ---------- المنصّة (iPhone / Safari) ---------- */
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const IS_STANDALONE = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -1271,6 +1301,7 @@ const TABS = {home:["tabHome","navHome"], create:["tabCreate","navCreate"], frie
 let curTab = "home";
 function switchTab(name){
   curTab = name;
+  if(name!=="create") document.body.classList.remove("roomgrid");
   Object.entries(TABS).forEach(([k,[view,btn]])=>{
     $(view).classList.toggle("hidden", k!==name);
     $(btn).classList.toggle("act", k===name);
@@ -1506,6 +1537,18 @@ function sysAdminNotice(){
   const t=document.createElement("span"); t.textContent = playbackMode==="fixed" ? "التشغيل ثابت — القائد وحده يتحكم بالفيديو" : "يمكن للمسؤول فقط اختيار الفيديوهات";
   d.appendChild(t);
   $("chat").appendChild(d); sysScroll();
+}
+function sysWelcome(){
+  if(document.querySelector("#chat .welcomemsg")) return;
+  const d=document.createElement("div"); d.className="sysmsg welcomemsg";
+  const t=document.createElement("span");
+  t.textContent = leaderId===clientId
+    ? "👑 أهلاً " + myName + "، أنت قائد الغرفة"
+    : "🎉 أهلاً " + myName + " — شارك رمز الغرفة مع أصدقائك";
+  d.appendChild(t);
+  const nr=document.querySelector("#chat .nowrow");
+  if(nr) $("chat").insertBefore(d, nr); else $("chat").appendChild(d);
+  sysScroll();
 }
 let replyTo=null;
 function updateReplyChip(){
@@ -2814,7 +2857,7 @@ async function join(){
   } else {
     updatePublicIndex();
   }
-  toast("أهلاً " + myName + " 🎉 " + (leaderId===clientId ? "أنت قائد الغرفة 👑" : "شارك رمز الغرفة مع أصدقائك"));
+  sysWelcome(); /* رسالة الترحيب داخل دردشة الغرفة، لا تنبيه بمنتصف الشاشة */
   const shared = sessionStorage.getItem("sahra-shared");
   if(shared){ $("ytUrl").value = shared; sessionStorage.removeItem("sahra-shared"); $("loadBtn").click(); }
 }
@@ -2988,6 +3031,7 @@ async function startWithVideo(id, title){
       loadVideo(id,0,true); setTimeout(()=>pushState(true),1200);
       switchTab("home"); toast("▶️ تشغيل مباشر عند الجميع");
     } else if(playbackMode==="fixed") {
+      switchTab("home");
       toast("🔒 التشغيل ثابت — القائد وحده يختار الفيديوهات");
     } else {
       if(online) fbPost("/rooms/"+room+"/queue", {videoId:id, title:(title||"").slice(0,80), by:clientId, name:myName, username:myUsername, at:Date.now()});
@@ -3022,7 +3066,7 @@ document.querySelectorAll("#tabCreate [data-src]").forEach(b=>{
 
 /* ---------- شريط أدوات الغرفة ---------- */
 $("toolInviteBtn").onclick=()=>{ renderRoomFriends(); $("invitePanel").classList.toggle("hidden"); };
-$("toolAddBtn").onclick=()=>{ $("settingsSheet").classList.add("hidden"); switchTab("create"); toast(leaderId===clientId ? "➕ اختر فيديو ويُشغَّل عند الجميع" : "➕ اختر فيديو ويُضاف لقائمة التشغيل ليصوّت عليه الأعضاء"); };
+$("toolAddBtn").onclick=()=>{ $("settingsSheet").classList.add("hidden"); openRoomGrid(); };
 function renderRoomFriends(){
   const box=$("roomFriends"); box.innerHTML="";
   const f=myFriends();
@@ -3360,7 +3404,17 @@ $("roomGear").onclick=()=>{ updateSettingsUI(); $("settingsSheet").classList.rem
 $("settingsClose").onclick=()=>$("settingsSheet").classList.add("hidden");
 $("settingsSheet").addEventListener("click", e=>{ if(e.target.id==="settingsSheet") e.target.classList.add("hidden"); });
 $("roomClose").onclick=()=>leaveRoom();
-$("roomSearch").onclick=()=>{ if(leaderId===clientId) openSheet("sourceSheet"); else switchTab("create"); };
+function openRoomGrid(){
+  document.body.classList.add("roomgrid");
+  switchTab("create");
+  document.body.classList.add("roomgrid");
+  if(typeof setSrcPage==="function") setSrcPage(1);
+  $("srcNext").classList.remove("hidden");
+  $("tabCreate").scrollTop=0;
+}
+window.openRoomGrid=openRoomGrid;
+$("gridClose").onclick=()=>{ document.body.classList.remove("roomgrid"); switchTab("home"); };
+$("roomSearch").onclick=()=>openRoomGrid();
 $("roomPeople").onclick=()=>{ renderRoomFriends(); renderMembers(); openSheet("membersSheet"); };
 $("nextBtn").onclick=()=>$("playNextBtn").click();
 $("likeBtn").onclick=()=>{
@@ -3573,8 +3627,8 @@ function setSrcPage(n){
   $("srcNext").title = n===2 ? "رجوع" : "التالي";
 }
 setInterval(()=>{
-  $("srcNext").classList.toggle("hidden", curTab!=="create" || !!room);
-  if(curTab==="create" && _prevTab!=="create") setSrcPage(1);
+  $("srcNext").classList.toggle("hidden", curTab!=="create" || (!!room && !document.body.classList.contains("roomgrid")));
+  if(curTab==="create" && _prevTab!=="create" && !document.body.classList.contains("roomgrid")) setSrcPage(1);
   _prevTab=curTab;
 }, 600);
 $("srcNext").onclick=()=>setSrcPage(srcPage===1?2:1);
