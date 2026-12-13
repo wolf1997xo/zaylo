@@ -516,6 +516,7 @@
     <div class="srcseg">
       <button type="button" id="srcYoutube" class="act">▶️ يوتيوب</button>
       <button type="button" id="srcWeb">🌐 متصفح</button>
+      <button type="button" id="srcGoogle">Google</button>
       <button type="button" id="srcNetflix">🎞️ نتفليكس</button>
       <button type="button" id="srcScreen">🖥️ مشاركة شاشة</button>
       <button type="button" id="srcMusic">🎵 موسيقى</button>
@@ -541,6 +542,20 @@
         <button class="ghost" id="webExternalBtn">↗️ فتح في متصفح خارجي</button>
       </div>
       <p class="sub mt">بعض المواقع تمنع التضمين داخل التطبيقات (X-Frame-Options) فتظهر مساحة فارغة — عندها استخدم «فتح في متصفح خارجي». التشغيل داخل المواقع الخارجية لا يتزامن تلقائياً مثل يوتيوب؛ اتفقوا على لحظة البدء بالدردشة.</p>
+    </div>
+
+    <div id="googlePanel" class="hidden">
+      <label>ابحث في Google عن فيديو أو موقع</label>
+      <div class="row">
+        <input id="googleQ" placeholder="اكتب شنو تدوّر عليه…" maxlength="120" style="flex:3">
+        <button id="googleSearchBtn" style="flex:1">بحث في Google</button>
+      </div>
+      <p class="sub mt">Google يمنع فتحه داخل التطبيقات، فيفتح البحث في تبويب جديد — انسخ رابط الفيديو اللي يعجبك والصقه هنا:</p>
+      <label>رابط الفيديو</label>
+      <div class="row">
+        <input id="googleUrl" placeholder="https://..." style="direction:ltr;text-align:left;flex:3">
+        <button id="googlePlayBtn" style="flex:1">تشغيل في الغرفة</button>
+      </div>
     </div>
 
     <div id="netflixPanel" class="hidden">
@@ -666,6 +681,7 @@
     <button type="button" class="srctile" data-src="file">Drive</button>
     <button type="button" class="srctile" data-tile="photos">✿ Photos</button>
     <button type="button" class="srctile" data-src="web">🌐 WEB</button>
+    <button type="button" class="srctile" data-tile="google">Google<small>متصفح بحث</small></button>
     <button type="button" class="srctile" data-tile="dj"><span class="wm">zaylo</span><small>DJ — موسيقى</small></button>
     <button type="button" class="srctile" data-tile="karaoke">Karaoke</button>
     <button type="button" class="srctile" data-tile="likes">♡ Likes</button>
@@ -1447,7 +1463,7 @@ async function ensureUsername(){
 }
 
 /* ---------- مصادر المشاهدة ---------- */
-const SOURCE_BTNS = {youtube:"srcYoutube", web:"srcWeb", netflix:"srcNetflix", screen:"srcScreen", music:"srcMusic", file:"srcFile"};
+const SOURCE_BTNS = {youtube:"srcYoutube", web:"srcWeb", google:"srcGoogle", netflix:"srcNetflix", screen:"srcScreen", music:"srcMusic", file:"srcFile"};
 function showSource(type){
   currentSource = type;
   Object.entries(SOURCE_BTNS).forEach(([k,id])=>$(id).classList.toggle("act", k===type));
@@ -1456,6 +1472,7 @@ function showSource(type){
   $("fileBox").style.display = type==="file" && currentFileUrl ? "block" : "none";
   $("stage").classList.toggle("music", type==="music");
   $("webPanel").classList.toggle("hidden", type!=="web");
+  $("googlePanel").classList.toggle("hidden", type!=="google");
   $("netflixPanel").classList.toggle("hidden", type!=="netflix");
   $("screenPanel").classList.toggle("hidden", type!=="screen");
   $("webBox").style.display = type==="web" && sourceData.url ? "block" : "none";
@@ -1466,6 +1483,7 @@ function showSource(type){
   const notes = {
     youtube:"▶️ يوتيوب: مزامنة تلقائية كاملة للجميع.",
     web:"🌐 متصفح: الرابط يفتح عند الجميع، والتشغيل داخله يدوي.",
+    google:"Google: ابحث في تبويب جديد، الصق رابط الفيديو هنا ويُشغَّل في الغرفة.",
     netflix:"🎞️ نتفليكس: لا تضمين (DRM) — عدّ تنازلي وابدأوا معاً يدوياً.",
     screen:"🖥️ مشاركة شاشة: القائد يشارك وباقي الأعضاء يشاهدون بثه.",
     music:"🎵 وضع موسيقى: رابط يوتيوب موسيقي بنفس مزامنة يوتيوب، بمشغّل مصغّر — اسمعوا سوا.",
@@ -1482,7 +1500,7 @@ function chooseSource(type){
   if(leaderId!==clientId){ toast("اختيار المصدر صلاحية القائد 👑"); return; }
   showSource(type);
   broadcastSource(type==="screen" ? {sharerId:clientId} : {});
-  toast("المصدر الآن: " + ({youtube:"يوتيوب ▶️",web:"متصفح 🌐",netflix:"نتفليكس 🎞️",screen:"مشاركة شاشة 🖥️",music:"موسيقى 🎵",file:"فيديو شخصي 📁"}[type]));
+  toast("المصدر الآن: " + ({youtube:"يوتيوب ▶️",web:"متصفح 🌐",google:"Google",netflix:"نتفليكس 🎞️",screen:"مشاركة شاشة 🖥️",music:"موسيقى 🎵",file:"فيديو شخصي 📁"}[type]));
 }
 Object.entries(SOURCE_BTNS).forEach(([k,id])=>{ $(id).onclick = ()=>chooseSource(k); });
 function applyRemoteSource(d){
@@ -1502,7 +1520,7 @@ function applyRemoteSource(d){
   if(d.type==="screen" && d.sharerId && d.sharerId!==clientId) startViewerRtc(d.sharerId);
   if(d.type==="file" && d.url && d.url!==currentFileUrl) loadFileVideo(d.url, false);
   if(prevType!==d.type && d.by!==clientId)
-    toast("🎬 " + (d.byName||"القائد") + " بدّل المصدر إلى " + ({youtube:"يوتيوب",web:"المتصفح",netflix:"نتفليكس",screen:"مشاركة الشاشة",music:"الموسيقى",file:"فيديو شخصي"}[d.type]||d.type));
+    toast("🎬 " + (d.byName||"القائد") + " بدّل المصدر إلى " + ({youtube:"يوتيوب",web:"المتصفح",google:"Google",netflix:"نتفليكس",screen:"مشاركة الشاشة",music:"الموسيقى",file:"فيديو شخصي"}[d.type]||d.type));
 }
 /* متصفح/رابط عام */
 function cleanWebUrl(v){
@@ -1528,6 +1546,34 @@ $("webExternalBtn").onclick = ()=>{
   if(!url){ toast("لا يوجد رابط بعد"); return; }
   window.open(url, "_blank", "noopener");
 };
+/* متصفح Google: بحث خارجي (يمنع التضمين) + لصق رابط يُشغَّل بالغرفة */
+function googleSearchUrl(q){ return "https://www.google.com/search?q=" + encodeURIComponent(q); }
+$("googleSearchBtn").onclick = ()=>{
+  const q = $("googleQ").value.trim();
+  if(!q){ toast("اكتب شنو تريد تبحث عنه"); $("googleQ").focus(); return; }
+  window.open(googleSearchUrl(q), "_blank", "noopener");
+};
+$("googleQ").addEventListener("keydown", e=>{ if(e.key==="Enter") $("googleSearchBtn").click(); });
+$("googlePlayBtn").onclick = ()=>{
+  if(leaderId!==clientId){ toast("تشغيل الفيديو صلاحية القائد 👑"); return; }
+  const raw = $("googleUrl").value.trim();
+  const id = ytId(raw);
+  if(id){
+    showSource("youtube"); broadcastSource({});
+    $("ytUrl").value = raw;
+    $("sourceSheet").classList.add("hidden");
+    loadVideo(id, 0, true); setTimeout(()=>pushState(true), 1200);
+    toast("▶️ يُشغَّل عند الجميع بمزامنة يوتيوب");
+    return;
+  }
+  const url = cleanWebUrl(raw);
+  if(!url){ toast("الصق رابط فيديو صحيح يبدأ بـ https://"); return; }
+  if(/netflix\.com/i.test(url)){ toast("نتفليكس لا يُضمَّن (DRM) — استخدم تبويب نتفليكس 🎞️"); return; }
+  showSource("web");
+  $("webUrl").value = url;
+  $("webLoadBtn").click();
+};
+$("googleUrl").addEventListener("keydown", e=>{ if(e.key==="Enter") $("googlePlayBtn").click(); });
 /* نتفليكس: فتح خارجي + عدّ تنازلي يدوي */
 $("netflixOpenBtn").onclick = ()=>window.open(extService.url, "_blank", "noopener");
 $("netflixSetBtn").onclick = ()=>{
@@ -2304,6 +2350,18 @@ document.querySelectorAll("#srcGrid [data-tile]").forEach(b=>{
       ytSearch(); toast(tile==="dj" ? "🎵 DJ: اختر ميكس ويُشغَّل بغرفتك" : "🎤 كاريوكي: اختر أغنية وغنّوا سوا");
       return;
     }
+    if(tile==="google"){
+      if(room){
+        if(leaderId!==clientId){ toast("اختيار المصدر صلاحية القائد 👑"); return; }
+        switchTab("home"); chooseSource("google"); openSheet("sourceSheet");
+      } else {
+        toast("جارٍ إنشاء غرفتك… 🍿");
+        if(!(await createFreshRoom("بحث Google"))) return;
+        chooseSource("google"); openSheet("sourceSheet");
+      }
+      setTimeout(()=>$("googleQ").focus(), 350);
+      return;
+    }
     if(tile==="likes"){ renderLocalVideos("sahra-likes","♡ Likes — فيديوهات أعجبتك"); return; }
     if(tile==="history"){ renderLocalVideos("sahra-history","History — شاهدتها مؤخراً"); return; }
     if(tile==="playlist"){
@@ -2420,7 +2478,7 @@ function renderAvatarPicker(){
     /* ورقة المصدر */
     const srcLabel=[...rc.querySelectorAll("label")].find(l=>l.textContent.includes("مصدر المشاهدة"));
     move($("sourceBody"), [srcLabel,document.querySelector(".srcseg"),$("sourceNote"),
-      $("ytPanel"),$("webPanel"),$("netflixPanel"),$("screenPanel"),$("filePanel")]);
+      $("ytPanel"),$("webPanel"),$("googlePanel"),$("netflixPanel"),$("screenPanel"),$("filePanel")]);
     /* ورقة التحكم: تشغيل/زوم */
     const playNote=[...rc.querySelectorAll("p.sub")].find(x=>x.textContent.includes("مزامنة التشغيل"));
     move($("controlsBody"), [$("playBtn").parentElement, document.querySelector(".zoombar"), playNote]);
