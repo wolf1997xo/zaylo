@@ -730,6 +730,32 @@
   .gb-bar button{background:rgba(255,255,255,.13);color:#fff;border:0;border-radius:999px;padding:9px 16px;font-size:13.5px;white-space:nowrap}
   .gb-native{padding:0 14px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto}
   @media(prefers-reduced-motion:reduce){#srcBrowser{transition:none}.sb-dot{animation:none}}
+
+  /* ===== zaylo-v27: رابط الويب يملأ مسرح الغرفة كاملاً ===== */
+  #toast{top:calc(env(safe-area-inset-top,0px) + 118px);max-width:min(92vw,520px);max-height:96px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;border-radius:18px;padding:10px 16px;font-size:13.5px;line-height:1.55;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.42)}
+  body.inroom #stage{display:block;width:100%;height:min(56.25vw,34dvh);min-height:min(56.25vw,34dvh);flex:0 0 auto;overflow:hidden;background:#000}
+  body.inroom #stage.music{height:130px;min-height:130px}
+  body.inroom #stagePh{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;z-index:1}
+  body.inroom #stage.hasvideo #stagePh{display:none!important}
+  body.inroom #playerBox,body.inroom .mediabox{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;max-height:none;aspect-ratio:auto;margin:0;border-radius:0;overflow:hidden;background:#000}
+  body.inroom #playerBox iframe,body.inroom .mediabox iframe,body.inroom .mediabox video{width:100%!important;height:100%!important;max-width:none;max-height:none;border:0;display:block;background:#000}
+  body.inroom .mediabox video{object-fit:contain}
+  #stageLoad{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(0,0,0,.34);color:#fff;font-size:14px;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+  #stageLoad.show{display:flex}
+  #stageHint{position:absolute;z-index:6;left:10px;right:58px;bottom:10px;display:none;align-items:center;gap:8px;background:rgba(10,10,18,.88);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:7px 8px 7px 14px;color:#fff;font-size:12.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  #stageHint.show{display:flex}
+  #stageHint .grow{flex:1;min-width:0}
+  #stageHint button{flex:0 0 auto;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:700}
+  #stageExpand{position:absolute;z-index:7;inset-inline-end:10px;bottom:10px;width:40px;height:40px;display:none;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(10,10,18,.78);color:#fff;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  #stage.hasvideo #stageExpand{display:flex}
+  #stageExpand .ic{width:21px;height:21px}
+  #stage:fullscreen{width:100%;height:100%;min-height:100%;background:#000}
+  #stage:fullscreen #playerBox,#stage:fullscreen .mediabox{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto}
+  #stage:fullscreen #stageExpand{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  @media (orientation:landscape) and (max-height:520px){
+    body.inroom #stage{flex:1 1 auto;height:auto;min-height:0}
+    body.inroom #stage.music{height:130px;min-height:130px;flex:0 0 130px}
+  }
 </style>
 </head>
 <body>
@@ -921,6 +947,9 @@
       <div id="webBox" class="mediabox"><iframe id="webFrame" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
       <div id="screenBox" class="mediabox"><video id="screenVideo" autoplay playsinline></video></div>
       <div id="fileBox" class="mediabox"><video id="fileVideo" controls playsinline preload="metadata"></video></div>
+      <div id="stageLoad" aria-live="polite"><div class="spin"></div><div>جارٍ فتح الرابط…</div></div>
+      <div id="stageHint"><span class="grow">إذا ظهرت مساحة فارغة فالموقع يمنع التضمين — استخدم الفتح الخارجي</span><button type="button" id="stageHintOpen">فتح خارجياً ↗</button><button type="button" id="stageHintClose" aria-label="إخفاء التنبيه">✕</button></div>
+      <button type="button" id="stageExpand" title="ملء الشاشة" aria-label="توسيع المشاهدة لملء الشاشة"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
       <div id="reactOverlay"></div>
     </div>
     
@@ -1208,7 +1237,8 @@ let adultBlockOn = roomSettings.adultBlock;
 let extService = {name:"Netflix", url:"https://www.netflix.com"};
 const seenChat = new Set();
 
-function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),3200); }
+let toastTimer=null;
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3000); }
 /* ---------- المنصّة (iPhone / Safari) ---------- */
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const IS_STANDALONE = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -1279,7 +1309,7 @@ function loadVideo(id, startAt, autoplay){
   if(nr && room){ $("chat").appendChild(nr); $("chat").scrollTop=$("chat").scrollHeight; }
   const lb=$("likeBtn"); if(lb) lb.classList.toggle("liked", isLiked(id));
   if(room && roomType==="public") updatePublicIndex();
-  $("stage").classList.add("hasvideo"); $("playerBox").style.display = "block"; if(id) $("playerBox").style.background="center/cover url(https://i.ytimg.com/vi/"+id+"/mqdefault.jpg)";
+  $("stage").classList.add("hasvideo"); $("playerBox").style.display = "block"; if(window.__syncStage) window.__syncStage(); if(id) $("playerBox").style.background="center/cover url(https://i.ytimg.com/vi/"+id+"/mqdefault.jpg)";
   if(!playerReady){ pendingVideo=id; pendingTime=startAt||0; pendingPlay=!!autoplay; return; }
   if(autoplay) player.loadVideoById({videoId:id, startSeconds:startAt||0});
   else player.cueVideoById({videoId:id, startSeconds:startAt||0});
@@ -1941,6 +1971,72 @@ async function ensureUsername(){
 }
 
 /* ---------- مصادر المشاهدة ---------- */
+
+/* ---------- مسرح الغرفة: مصدر واحد يملأ المساحة كاملة ---------- */
+let stageLoadTimer=null, stageHintTimer=null, stageWebLoadedUrl="";
+function stageHasActiveSource(){
+  if(currentSource==="web" || currentSource==="google") return !!(sourceData && sourceData.url);
+  if(currentSource==="file") return !!currentFileUrl;
+  if(currentSource==="screen") return true;
+  if(currentSource==="youtube" || currentSource==="music") return !!currentVideo;
+  return false;
+}
+function clearStageLoad(){
+  clearTimeout(stageLoadTimer); stageLoadTimer=null;
+  const load=$("stageLoad"); if(load) load.classList.remove("show");
+}
+function hideStageHint(){
+  clearTimeout(stageHintTimer); stageHintTimer=null;
+  const hint=$("stageHint"); if(hint) hint.classList.remove("show");
+}
+function syncStage(){
+  const stage=$("stage"); if(!stage) return false;
+  const active=stageHasActiveSource();
+  stage.classList.toggle("hasvideo", active);
+  if(!active){ clearStageLoad(); hideStageHint(); }
+  return active;
+}
+window.__syncStage=syncStage;
+function beginStageLoad(withHint){
+  if(!syncStage()) return;
+  hideStageHint(); clearStageLoad();
+  $("stageLoad").classList.add("show");
+  stageLoadTimer=setTimeout(()=>{
+    clearStageLoad();
+    if(withHint && stageHasActiveSource()){
+      $("stageHint").classList.add("show");
+      clearTimeout(stageHintTimer);
+      stageHintTimer=setTimeout(hideStageHint,9000);
+    }
+  },4000);
+}
+function loadWebFrame(url){
+  if(!url) return;
+  sourceData={...sourceData,url};
+  const frame=$("webFrame");
+  $("webBox").style.display="block";
+  $("playerBox").style.display="none";
+  $("fileBox").style.display="none";
+  $("screenBox").style.display="none";
+  zoomLevel=1; applyZoom();
+  syncStage();
+  if(frame.src===url && stageWebLoadedUrl===url){ clearStageLoad(); hideStageHint(); return; }
+  stageWebLoadedUrl="";
+  beginStageLoad(true);
+  if(frame.src!==url) frame.src=url;
+  else { /* نفس الرابط لكن لم يكتمل تحميله: أعد التحميل حتى يصل حدث load */ frame.src="about:blank"; setTimeout(()=>{ if(sourceData.url===url) frame.src=url; },30); }
+}
+$("webFrame").addEventListener("load",()=>{
+  const url=sourceData && sourceData.url;
+  if(!url || $("webFrame").src!==url) return;
+  stageWebLoadedUrl=url; clearStageLoad(); hideStageHint(); syncStage();
+});
+$("stageHintClose").onclick=hideStageHint;
+$("stageHintOpen").onclick=()=>{
+  const url=(sourceData && sourceData.url) || cleanWebUrl($("webUrl").value);
+  if(url) window.open(url,"_blank","noopener");
+};
+$("stageExpand").onclick=()=>$("fullscreenBtn").click();
 const SOURCE_BTNS = {youtube:"srcYoutube", web:"srcWeb", google:"srcGoogle", netflix:"srcNetflix", screen:"srcScreen", music:"srcMusic", file:"srcFile"};
 function showSource(type){
   currentSource = type;
@@ -1953,8 +2049,9 @@ function showSource(type){
   $("googlePanel").classList.toggle("hidden", type!=="google");
   $("netflixPanel").classList.toggle("hidden", type!=="netflix");
   $("screenPanel").classList.toggle("hidden", type!=="screen");
-  $("webBox").style.display = type==="web" && sourceData.url ? "block" : "none";
+  $("webBox").style.display = (type==="web" || type==="google") && sourceData.url ? "block" : "none";
   $("screenBox").style.display = type==="screen" ? "block" : "none";
+  $("playerBox").style.display = (type==="youtube" || type==="music") && currentVideo ? "block" : "none";
   if(type!=="youtube" && type!=="music" && playerReady){ applyingRemote=true; try{player.pauseVideo();}catch(_){} setTimeout(()=>applyingRemote=false,700); }
   if(type!=="file"){ const fv=$("fileVideo"); if(fv && !fv.paused){ applyingRemote=true; fv.pause(); setTimeout(()=>applyingRemote=false,700); } }
   if(type!=="screen") stopScreenShare(false);
@@ -1967,7 +2064,7 @@ function showSource(type){
     music:"🎵 وضع موسيقى: رابط يوتيوب موسيقي بنفس مزامنة يوتيوب، بمشغّل مصغّر — اسمعوا سوا.",
     file:"📁 فيديو شخصي: ملف مباشر أو Google Drive بمشغّل متزامن."};
   $("sourceNote").textContent = notes[type]||"";
-  applyZoom();
+  applyZoom(); syncStage();
 }
 function broadcastSource(patch){
   sourceData = {...sourceData, ...patch, type:currentSource, by:clientId, byName:myName, at:Date.now()};
@@ -1986,9 +2083,8 @@ function applyRemoteSource(d){
   const prevType = currentSource;
   sourceData = d;
   showSource(d.type);
-  if(d.type==="web" && d.url){
-    if($("webFrame").src !== d.url) $("webFrame").src = d.url;
-    $("webBox").style.display="block";
+  if((d.type==="web" || d.type==="google") && d.url){
+    loadWebFrame(d.url);
     $("webUrl").value = d.url;
   }
   if(d.type==="netflix"){
@@ -2014,10 +2110,9 @@ $("webLoadBtn").onclick = ()=>{
   if(/netflix\.com/i.test(url)){ toast("نتفليكس لا يُضمَّن (DRM) — استخدم تبويب نتفليكس 🎞️"); return; }
   if(ytId(url)){ toast("هذا رابط يوتيوب — شغّله من تبويب يوتيوب لمزامنة كاملة ▶️"); return; }
   sourceData = {...sourceData, url};
-  $("webFrame").src = url;
-  $("webBox").style.display="block";
+  loadWebFrame(url);
   $("sourceSheet").classList.add("hidden"); broadcastSource({url});
-  toast("فُتح الرابط عند الجميع 🌐 إن ظهرت مساحة فارغة فالموقع يمنع التضمين — استخدم الفتح الخارجي");
+  toast("فُتح الرابط عند الجميع 🌐");
 };
 $("webExternalBtn").onclick = ()=>{
   const url = cleanWebUrl($("webUrl").value) || sourceData.url;
@@ -2106,7 +2201,7 @@ $("shareScreenBtn").onclick = async ()=>{
   rtcRole = "sharer";
   $("screenVideo").srcObject = localStream;
   $("screenVideo").muted = true;
-  $("screenBox").style.display="block";
+  $("screenBox").style.display="block"; syncStage(); clearStageLoad(); hideStageHint();
   $("shareScreenBtn").classList.add("hidden");
   $("stopScreenBtn").classList.remove("hidden");
   localStream.getVideoTracks().forEach(t=>t.addEventListener("ended", ()=>stopScreenShare(true)));
@@ -2170,7 +2265,7 @@ async function startViewerRtc(sharerId){
   pc.ontrack = e=>{
     $("screenVideo").srcObject = e.streams[0];
     $("screenVideo").muted = false;
-    $("screenBox").style.display="block";
+    $("screenBox").style.display="block"; syncStage(); clearStageLoad(); hideStageHint();
   };
   pc.onicecandidate = e=>{ if(e.candidate) fbPost("/rooms/"+room+"/rtc/"+clientId+"/iceViewer", e.candidate.toJSON()); };
   pc.onconnectionstatechange = ()=>{
@@ -2233,7 +2328,7 @@ function loadFileVideo(url, autoplay){
   if(fv.src !== url) fv.src = url;
   $("fileBox").style.display = "block";
   $("fileUrl").value = url;
-  applyZoom();
+  applyZoom(); syncStage(); beginStageLoad(false);
   if(autoplay) fv.play().catch(()=>toast("اضغط تشغيل لبدء الفيديو"));
 }
 $("fileLoadBtn").onclick = ()=>{
@@ -2256,7 +2351,9 @@ $("fileLoadBtn").onclick = ()=>{
   fv.addEventListener("play", ()=>{ if(!applyingRemote && room && currentSource==="file") pushFileState(true); });
   fv.addEventListener("pause", ()=>{ if(!applyingRemote && room && currentSource==="file") pushFileState(false); });
   fv.addEventListener("seeked", ()=>{ if(!applyingRemote && room && currentSource==="file") pushFileState(!fv.paused); });
-  fv.addEventListener("error", ()=>{ if(currentFileUrl) toast("تعذّر تشغيل الملف — تأكد أنه عام (Drive: أي شخص لديه الرابط) وصغير الحجم"); });
+  fv.addEventListener("loadeddata", ()=>{ clearStageLoad(); syncStage(); });
+  fv.addEventListener("canplay", ()=>{ clearStageLoad(); syncStage(); });
+  fv.addEventListener("error", ()=>{ clearStageLoad(); if(currentFileUrl) toast("تعذّر تشغيل الملف — تأكد أنه عام (Drive: أي شخص لديه الرابط) وصغير الحجم"); });
 })();
 
 /* ---------- طابور التشغيل ---------- */
@@ -2515,7 +2612,7 @@ function showRoomShell(){
   switchTab("home");
   $("roomCard").classList.remove("hidden"); $("chatCard").classList.remove("hidden");
   document.body.classList.add("inroom"); $("fabCreate").classList.add("hidden");
-  $("stage").classList.remove("hasvideo");
+  $("stage").classList.remove("hasvideo"); clearStageLoad(); hideStageHint();
   const ph=$("stagePh"); if(ph) ph.querySelector("div:last-child").textContent="جارٍ دخول الغرفة…";
   if(!$("chatSkel")){ const sk=document.createElement("div"); sk.id="chatSkel";
     sk.innerHTML='<div class="skel" style="width:55%"></div><div class="skel" style="width:75%"></div><div class="skel" style="width:45%"></div>';
@@ -2665,7 +2762,7 @@ function leaveRoom(){
   queueItems=[]; currentFileUrl=""; const fv0=$("fileVideo"); fv0.pause(); fv0.removeAttribute("src"); fv0.load();
   stopScreenShare(false); clearInterval(countdownTimer);
   currentSource="youtube"; sourceData={}; zoomLevel=1; applyZoom();
-  $("webFrame").src="about:blank";
+  stageWebLoadedUrl=""; clearStageLoad(); hideStageHint(); $("webFrame").src="about:blank";
   clearInterval(heartbeat);
   if(online && wasRoom){
     fbDelete("/rooms/"+wasRoom+"/presence/"+clientId);
