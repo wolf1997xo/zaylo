@@ -379,8 +379,10 @@
   #pttBtn.muted-leader{opacity:.45;filter:grayscale(1)}
   #pttBtn.muted-leader::after{content:"🔇"}
   .ctl-off{opacity:.45;pointer-events:none}
-  #drawerInviteRow{margin-top:auto;padding-top:16px;display:flex;gap:10px}
-  #drawerInviteRow button{flex:1;padding:14px 8px;font-size:15px;border-radius:14px}
+  #membersHeadRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #membersHeadRow #membersHead{flex:1}
+  #membersX{background:none;border:0;color:#fff;padding:6px;cursor:pointer}
+  #membersX .ic{width:24px;height:24px}
   #settingsTools .toolbar{flex-wrap:wrap}
   #settingsTools .toolbar button{flex:1 1 42%}
   .setsect{font-size:16px;font-weight:800;color:#fff;margin:20px 0 4px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12)}
@@ -1126,10 +1128,8 @@
   <button class="ghost mt" id="settingsClose" style="width:100%">إغلاق</button>
 </div></div>
 <div class="sheet drawer hidden" id="membersSheet"><div class="inner">
-  <div id="membersHead">الموجودون (1)</div>
+  <div id="membersHeadRow"><div id="membersHead">الموجودون (1)</div><button id="membersX" data-close="membersSheet" title="إغلاق" aria-label="إغلاق"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
   <div id="drawerBody"></div>
-  <div id="drawerInviteRow"></div>
-  <button class="ghost sheetclose" data-close="membersSheet">إغلاق</button>
 </div></div>
 <div class="sheet hidden" id="queueSheet"><div class="inner"><div class="grip"></div>
   <div id="queueBody"></div>
@@ -3167,7 +3167,7 @@ function renderAvatarPicker(){
   (function arrangeRoom(){
     const rc=$("roomCard");
     const move=(parent, els)=>els.forEach(el=>{ if(el) parent.appendChild(el); });
-    /* درج الأعضاء: الموجودون فقط + صف دعوة بالأسفل — كل الخيارات بالإعدادات */
+    /* درج الأعضاء: الموجودون فقط — الدعوة من شريط الدردشة/الإعدادات */
     const memberLabel=[...rc.querySelectorAll("label")].find(l=>l.textContent.includes("أعضاء الغرفة"));
     if(memberLabel) memberLabel.style.display="none";
     const promo=document.querySelector(".inviterow");
@@ -3176,7 +3176,6 @@ function renderAvatarPicker(){
     move($("settingsTools"), [$("voiceModeBox"), document.querySelector(".toolbar"),
       $("invitePanel"), $("bannedBox")]);
     move($("settingsInfo"), [rc.querySelector(".bar")]);
-    move($("drawerInviteRow"), [$("inviteBtn"), $("copyBtn")]);
     /* ورقة المصدر */
     const srcLabel=[...rc.querySelectorAll("label")].find(l=>l.textContent.includes("مصدر المشاهدة"));
     move($("sourceBody"), [srcLabel,document.querySelector(".srcseg"),$("sourceNote"),
