@@ -1,5 +1,5 @@
 // عامل خدمة: هيكل التطبيق من الكاش فوراً، والتحديث بالخلفية
-const CACHE = "zaylo-v12";
+const CACHE = "zaylo-v13";
 const ASSETS = ["./", "index.html", "manifest.json"];
 
 self.addEventListener("install", e => {

@@ -270,6 +270,90 @@
   .msg img.chatimg{max-width:220px;border-radius:14px;display:block;margin-top:4px}
   #stage{margin-inline:0;border-radius:0}
 
+
+  /* ===== غرفة مثل Rave بالضبط: فيديو + دردشة بنفس الشاشة، الخيارات مخفية ===== */
+  body.inroom{padding:0;background:#3a3a3a;overflow:hidden}
+  body.inroom header,body.inroom nav,body.inroom #fabCreate,body.inroom #srcNext{display:none!important}
+  body.inroom #tabHome{position:fixed;inset:0;height:var(--appH,100dvh);max-width:none;margin:0;padding:0;display:flex;flex-direction:column;background:linear-gradient(180deg,#4a4a4a 0,#6e6e6e 38%,#5a5a5a 70%,#3d3d3d 100%)}
+  body.inroom #tabHome::before{content:"";position:absolute;inset:0;background-image:var(--roomBg,none);background-size:cover;background-position:center;filter:blur(46px) brightness(.62) saturate(.75);opacity:.85;pointer-events:none}
+  body.inroom #tabHome>*:not(#roomCard):not(#chatCard){display:none!important}
+  body.inroom #roomCard{position:relative;z-index:1;flex:0 0 auto;margin:0;border-radius:0;padding:0;background:transparent;overflow:visible}
+  #roomTop{background:rgba(38,38,38,.92);padding:8px 14px}
+  #roomTop .logo{font-size:27px}
+  #roomTop .iconbtn{font-size:23px}
+  body.inroom #stage{margin:0;border-radius:0;background:#101010;min-height:min(56.25vw,34dvh);display:flex;align-items:center;justify-content:center}
+  body.inroom #playerBox,body.inroom .mediabox{width:min(100%,calc(34dvh*16/9));margin-inline:auto}
+  body.inroom #chatCard{position:relative;z-index:1;flex:1 1 auto;min-height:0;margin:0;border-radius:0;padding:0;background:transparent;display:flex;flex-direction:column}
+  body.inroom #chat{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;padding:14px 14px 10px;gap:16px;scroll-behavior:smooth}
+  /* رسائل مثل Rave: أفاتار جانبي + اسم مائل + نص بنفس السطر، بدون فقاعات */
+  #chat .msg{background:none;border-radius:0;padding:0;max-width:100%;align-self:stretch;display:flex;gap:11px;align-items:flex-start;direction:ltr;text-align:left;cursor:pointer}
+  #chat .msg.me{flex-direction:row-reverse;text-align:right}
+  #chat .msg .avwrap{position:relative;flex:0 0 52px}
+  #chat .msg .av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:21px;border:2px solid rgba(255,255,255,.75);overflow:hidden}
+  #chat .msg.me .av{border-color:#fff}
+  #chat .msg .crown{position:absolute;top:-11px;inset-inline-start:-4px;font-size:17px;transform:rotate(-18deg);text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  #chat .msg .body{flex:1;min-width:0;padding-top:5px}
+  #chat .msg .who{display:inline;font-style:italic;font-family:Georgia,"Times New Roman",serif;font-size:18px;color:#fff;font-weight:700;margin:0;text-shadow:0 1px 5px rgba(0,0,0,.55)}
+  #chat .msg.me .who{display:none}
+  #chat .msg .tx{display:inline;font-size:17px;color:#fff;line-height:1.55;text-shadow:0 1px 5px rgba(0,0,0,.55);word-break:break-word}
+  #chat .msg.me .tx{font-size:18px}
+  #chat .quote{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.42);border-radius:999px;padding:3px 12px 3px 5px;font-size:13px;color:#eee;margin-bottom:5px;max-width:100%}
+  #chat .quote b{font-style:italic;font-family:Georgia,serif}
+  /* يتم الآن تشغيل: رسالة نظام داخل تدفق الدردشة */
+  #chat .nowrow{display:flex;align-items:center;gap:11px;padding:0;direction:ltr;text-align:left}
+  #chat .nowrow #nowAv{flex:0 0 52px;width:52px;height:52px;border-radius:50%;overflow:hidden;background:#222;display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid rgba(255,255,255,.5)}
+  #chat .nowrow #nowAv img{width:100%;height:100%;object-fit:cover}
+  #chat .nowrow #nowTitle{flex:1;min-width:0;color:#fff;font-size:17px;line-height:1.55;text-shadow:0 1px 5px rgba(0,0,0,.55);white-space:normal;overflow:visible}
+  #chat .nowrow .iconbtn{font-size:30px;color:#fff;padding:2px}
+  .nowrow{display:none}
+  #chat .nowrow{display:flex}
+  /* شريط سفلي مثل Rave: مايك أبيض ضخم متداخل مع الحافة */
+  .chatbar{position:relative;display:flex;align-items:center;gap:4px;background:rgba(34,34,34,.96);padding:8px 10px calc(8px + env(safe-area-inset-bottom));margin:0}
+  #pttBtn{width:78px;height:78px;flex:0 0 78px;border-radius:50%;background:#fff;border:0;padding:0;margin-top:-34px;box-shadow:0 6px 20px rgba(0,0,0,.55);position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:transparent;font-size:0}
+  #pttBtn::after{content:"🎙️";font-size:34px;filter:grayscale(1);opacity:.85}
+  #pttBtn::before{content:"";position:absolute;left:16px;right:16px;top:50%;height:3px;background:#222;transform:rotate(-38deg);border-radius:2px;z-index:1}
+  #pttBtn.talking{background:#ff3355;animation:pttpulse 1s infinite}
+  #pttBtn.talking::after{filter:none;opacity:1}
+  #pttBtn.talking::before{display:none}
+  @keyframes pttpulse{0%{box-shadow:0 0 0 0 rgba(255,51,85,.65)}100%{box-shadow:0 0 0 20px rgba(255,51,85,0)}}
+  .chatbar input{flex:1;min-width:0;background:none;border:0;color:#fff;font-size:17px;padding:10px 6px}
+  .chatbar input::placeholder{color:#e8e8e8}
+  .chatbar .iconbtn{font-size:22px;color:#fff;padding:4px 2px;flex:0 0 auto}
+  #sendBtn{display:none;background:#fff;color:#111;border-radius:999px;padding:9px 15px;font-size:15px;flex:0 0 auto}
+  .chatbar.has-text #sendBtn{display:block}
+  .chatbar.has-text .hidetxt{display:none}
+  #talkingNote{display:none;position:absolute;bottom:calc(100% + 8px);inset-inline-start:14px;background:rgba(0,0,0,.72);color:#fff;border-radius:999px;padding:7px 15px;font-size:14px;z-index:4;pointer-events:none;max-width:88%}
+  #talkingNote.show{display:block}
+  #replyChip{display:none;align-items:center;gap:8px;background:rgba(0,0,0,.78);color:#fff;padding:8px 14px;font-size:14px}
+  #replyChip.show{display:flex}
+  #replyChip .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #replyChip button{background:none;color:#fff;font-size:17px;padding:2px 6px}
+  /* أوراق/درج مخفية */
+  .sheet{z-index:30}
+  .sheet .inner{background:linear-gradient(180deg,#3c3c3c,#262626)}
+  .drawer{justify-content:flex-start;align-items:stretch}
+  .drawer .inner{width:min(86vw,380px);max-height:none;height:100%;border-radius:0;overflow-y:auto;padding-top:calc(16px + env(safe-area-inset-top))}
+  .drawer .grip{display:none}
+  .drawerleader{display:flex;align-items:center;gap:13px;margin-bottom:8px}
+  .drawerleader .avwrap{position:relative;flex:0 0 64px}
+  .drawerleader .av{width:64px;height:64px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff;overflow:hidden}
+  .drawerleader .crown{position:absolute;top:-13px;inset-inline-start:-5px;font-size:20px;transform:rotate(-18deg)}
+  .drawerleader b{font-size:19px;display:block}
+  .drawerleader .sub{font-size:14px}
+  #queueCard{background:none;border:0;margin:0;padding:0}
+  #stickerSheet .emojis{flex-wrap:wrap}
+  #stickerSheet .emojis button{flex:1 1 18%;font-size:30px;padding:14px 0;background:rgba(255,255,255,.08)}
+  .sheetclose{width:100%;margin-top:14px}
+  /* أفقي: فيديو أكبر + دردشة جانبية */
+  @media (orientation:landscape) and (max-height:520px){
+    body.inroom #tabHome{flex-direction:row}
+    body.inroom #roomCard{flex:1.65;min-width:0;display:flex;flex-direction:column}
+    body.inroom #stage{flex:1;display:flex;align-items:center;background:#000}
+    body.inroom #playerBox,body.inroom .mediabox{width:min(100%,calc((100dvh - 52px)*16/9))}
+    body.inroom #chatCard{flex:1;min-width:270px}
+    #pttBtn{width:62px;height:62px;flex-basis:62px;margin-top:-24px}
+  }
+
 </style>
 </head>
 <body>
@@ -446,13 +530,7 @@
       <div id="reactOverlay"></div>
     </div>
     
-    <div class="privrow" id="privRow">
-      <button type="button" data-priv="public"><span class="ic">🌐</span>عام</button>
-      <button type="button" data-priv="nearby"><span class="ic">📍</span>بالقرب منك</button>
-      <button type="button" data-priv="friends"><span class="ic">👥</span>الأصدقاء فقط</button>
-      <button type="button" data-priv="private"><span class="ic">🔒</span>المدعوون فقط</button>
-    </div>
-    <div class="nowrow"><span class="av" id="nowAv" style="width:40px;height:40px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center">🍿</span><span class="grow" id="nowTitle">يتم الآن تشغيل…</span><button class="iconbtn" id="likeBtn" title="إعجاب — يُحفظ في Likes">♡</button><button class="iconbtn" id="nextBtn" title="التالي">⏭</button></div>
+    <div class="nowrow"><span id="nowAv">🍿</span><span class="grow" id="nowTitle">يتم الآن تشغيل…</span><button class="iconbtn" id="likeBtn" title="إعجاب — يُحفظ في Likes">♡</button><button class="iconbtn" id="nextBtn" title="التالي">⏭</button></div>
     <div class="inviterow"><b style="font-size:17px"><span class="wm">zaylo</span> قم بدعوة الأصدقاء لتشاهد معهم!</b><div class="avrow" id="inviteAvatars"></div></div>
     <div class="toolbar">
       <button type="button" id="toolInviteBtn">📨 دعوة</button>
@@ -499,25 +577,21 @@
   </section>
 
   <section class="card hidden" id="chatCard">
-    <button id="pttBtn">🎙️ اضغط مطوّلاً وتكلم (صوت حي)</button>
-    <p class="sub mt" id="talkingNote">محادثة صوتية حية أثناء المشاهدة عبر WebRTC بين الأجهزة. اضغط وابقَ ضاغطاً، واترك للإيقاف.</p>
     <div id="chat"></div>
-    <div class="emojis">
-      <button data-e="😂">😂</button><button data-e="❤️">❤️</button><button data-e="🔥">🔥</button>
-      <button data-e="😱">😱</button><button data-e="👏">👏</button><button data-e="🍿">🍿</button>
-    </div>
-    <div class="chatbar">
-      <input id="chatIn" placeholder="الدردشة" maxlength="300">
-      <button class="iconbtn" id="mentionBtn" title="منشن">@</button>
-      <button class="iconbtn" id="imgBtn" title="صورة">🖼️</button>
+    <div id="replyChip"><span class="grow" id="replyChipTxt"></span><button type="button" id="replyCancel" title="إلغاء الرد">✕</button></div>
+    <div class="chatbar" id="chatBar">
+      <p id="talkingNote"></p>
+      <button id="pttBtn" title="اضغط مطوّلاً وتكلم" aria-label="مايك — اضغط مطوّلاً وتكلم">🎙️</button>
+      <input id="chatIn" placeholder="الدردشة" maxlength="300" autocomplete="off">
+      <button id="sendBtn">إرسال</button>
+      <button class="iconbtn hidetxt" id="stickerBtn" title="ملصقات">😂</button>
+      <button class="iconbtn hidetxt" id="mentionBtn" title="منشن">@</button>
+      <button class="iconbtn hidetxt" id="imgBtn" title="صورة">🖼️</button>
       <input type="file" id="imgFile" accept="image/*" class="hidden">
-      <button class="iconbtn" id="addFriendBtn" title="إضافة صديق">👤➕</button>
-      <button class="iconbtn" id="chatShareBtn" title="مشاركة الدعوة">↗️</button>
-      <button class="iconbtn" id="chatGlobeBtn" title="خصوصية الغرفة">🌐</button>
-      <button class="ghost" id="micBtn" title="بصمة صوتية (حتى 30 ثانية)" style="padding:10px 12px">🎤</button>
-      <button id="sendBtn" style="padding:11px 16px;border-radius:999px">إرسال</button>
+      <button class="iconbtn hidetxt" id="addFriendBtn" title="دعوة/إضافة صديق">👤➕</button>
+      <button class="iconbtn hidetxt" id="chatShareBtn" title="مشاركة الدعوة">↗️</button>
+      <button class="iconbtn hidetxt" id="chatGlobeBtn" title="خصوصية الغرفة">🌐</button>
     </div>
-    <div id="recBar"><span class="rdot"></span><span>جارٍ التسجيل… <b id="recTime">0</b>/30 ثانية</span><button id="recSendBtn">إرسال البصمة</button><button class="ghost" id="recCancelBtn">إلغاء</button></div>
   </section>
 </main>
 
@@ -609,6 +683,31 @@
   <p class="sub">توازن الصوت: يمين = صوت الفيديو، يسار = صوت المكالمات.</p>
   <button class="ghost mt" id="settingsClose" style="width:100%">إغلاق</button>
 </div></div>
+<div class="sheet drawer hidden" id="membersSheet"><div class="inner">
+  <div class="drawerleader" id="drawerLeader"></div>
+  <div id="drawerBody"></div>
+  <button class="ghost sheetclose" data-close="membersSheet">إغلاق</button>
+</div></div>
+<div class="sheet hidden" id="queueSheet"><div class="inner"><div class="grip"></div>
+  <div id="queueBody"></div>
+  <button class="ghost sheetclose" data-close="queueSheet">إغلاق</button>
+</div></div>
+<div class="sheet hidden" id="sourceSheet"><div class="inner"><div class="grip"></div>
+  <div id="sourceBody"></div>
+  <button class="ghost sheetclose" data-close="sourceSheet">إغلاق</button>
+</div></div>
+<div class="sheet hidden" id="controlsSheet"><div class="inner"><div class="grip"></div>
+  <b style="font-size:18px">🎛️ تحكم بالتشغيل</b>
+  <div id="controlsBody"></div>
+  <button class="ghost sheetclose" data-close="controlsSheet">إغلاق</button>
+</div></div>
+<div class="sheet hidden" id="stickerSheet"><div class="inner"><div class="grip"></div>
+  <b style="font-size:18px">😂 ملصقات وبصمة صوتية</b>
+  <div id="stickerBody"></div>
+  <div class="bar"><button class="ghost" id="micBtn" title="بصمة صوتية (حتى 30 ثانية)">🎤 بصمة صوتية (حتى 30 ثانية)</button></div>
+  <div id="recBar"><span class="rdot"></span><span>جارٍ التسجيل… <b id="recTime">0</b>/30 ثانية</span><button id="recSendBtn">إرسال البصمة</button><button class="ghost" id="recCancelBtn">إلغاء</button></div>
+  <button class="ghost sheetclose" data-close="stickerSheet">إغلاق</button>
+</div></div>
 <button id="fabCreate" title="أنشئ غرفة">+</button>
 <button id="srcNext" class="hidden" title="التالي">›</button>
 <nav>
@@ -666,6 +765,7 @@ function switchTab(name){
     $(view).classList.toggle("hidden", k!==name);
     $(btn).classList.toggle("act", k===name);
   });
+  document.body.classList.toggle("inroom", !!room && name==="home");
   window.scrollTo({top:0});
   if(name==="home" && !room) loadPublicRooms();
   if(name==="create" && !$("searchResults").children.length) loadTrending();
@@ -703,7 +803,11 @@ function loadVideo(id, startAt, autoplay){
   try{ const h=JSON.parse(localStorage.getItem("sahra-history")||"[]").filter(x=>x.id!==id);
     h.unshift({id, title:roomTitle||"فيديو يوتيوب", at:Date.now()});
     localStorage.setItem("sahra-history", JSON.stringify(h.slice(0,50))); }catch(_){}
-  const nt=$("nowTitle"); if(nt) nt.textContent="يتم الآن تشغيل: "+(roomTitle||"فيديو يوتيوب");
+  const nt=$("nowTitle"); if(nt) nt.textContent="يتم الآن تشغيل "+(roomTitle||"فيديو يوتيوب");
+  const na=$("nowAv"); if(na && id) na.innerHTML='<img src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg" alt="">';
+  if(id) document.documentElement.style.setProperty("--roomBg", "url(https://i.ytimg.com/vi/"+id+"/hqdefault.jpg)");
+  const nr=document.querySelector(".nowrow");
+  if(nr && room){ $("chat").appendChild(nr); $("chat").scrollTop=$("chat").scrollHeight; }
   const lb=$("likeBtn"); if(lb) lb.textContent = isLiked(id) ? "♥" : "♡";
   if(room && roomType==="public") updatePublicIndex();
   $("playerBox").style.display = "block";
@@ -804,8 +908,20 @@ function addMsg(m, key){
   if(m.kind === "react"){ floatEmoji(m.text); if(m.by===clientId) return; }
   const d = document.createElement("div");
   d.className = "msg" + (m.by===clientId ? " me" : "");
-  const who = document.createElement("div"); who.className="who"; who.textContent = (m.name || "ضيف") + (m.username ? " @" + m.username : "");
-  const body=document.createElement("div"); body.append(who); d.append(avatarEl(m.name, m.av), body);
+  const who = document.createElement("span"); who.className="who"; who.textContent = (m.name || "ضيف") + ": ";
+  const body=document.createElement("div"); body.className="body";
+  if(m.reply && m.reply.text){
+    const q=document.createElement("span"); q.className="quote";
+    const qb=document.createElement("b"); qb.textContent=(m.reply.name||"")+" ";
+    q.append(qb, document.createTextNode(String(m.reply.text).slice(0,60)));
+    body.append(q, document.createElement("br"));
+  }
+  body.append(who);
+  const avw=document.createElement("span"); avw.className="avwrap"; avw.appendChild(avatarEl(m.name, m.av));
+  if(m.by && m.by===leaderId){ const cr=document.createElement("span"); cr.className="crown"; cr.textContent="👑"; avw.appendChild(cr); }
+  d.append(avw, body);
+  d.title="اضغط للرد على هذه الرسالة";
+  d.onclick=()=>{ if(m.kind==="msg" || !m.kind){ replyTo={name:m.name||"ضيف", text:m.text||""}; updateReplyChip(); $("chatIn").focus(); } };
   if(m.kind === "image" && typeof m.audio === "string" && m.audio.startsWith("data:image/") && m.audio.length < 900000){
     const im=document.createElement("img"); im.className="chatimg"; im.src=m.audio; im.alt="صورة";
     body.append(im);
@@ -816,15 +932,24 @@ function addMsg(m, key){
     cap.textContent = "🎤 بصمة صوتية" + (m.dur ? " · " + m.dur + " ثانية" : "");
     body.append(cap, au);
   } else {
-    const tx = document.createElement("div"); tx.className="tx"; tx.textContent = m.text;
+    const tx = document.createElement("span"); tx.className="tx"; tx.textContent = m.text;
     body.append(tx);
   }
-  $("chat").appendChild(d);
-  $("chat").scrollTop = $("chat").scrollHeight;
+  const chatEl=$("chat");
+  const nearBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 220;
+  chatEl.appendChild(d);
+  if(nearBottom || m.by===clientId) chatEl.scrollTop = chatEl.scrollHeight;
+}
+let replyTo=null;
+function updateReplyChip(){
+  const chip=$("replyChip"); if(!chip) return;
+  chip.classList.toggle("show", !!replyTo);
+  if(replyTo) $("replyChipTxt").textContent="↩️ رد على "+replyTo.name+": "+String(replyTo.text).slice(0,60);
 }
 function sendChat(text, kind){
   if(!text.trim() || !room) return;
   const m = {name:myName, username:myUsername, av:myAvatar, text:text.trim(), by:clientId, at:Date.now(), kind:kind||"msg"};
+  if(replyTo && (!kind || kind==="msg")){ m.reply=replyTo; replyTo=null; updateReplyChip(); }
   addMsg(m);
   fbPost("/rooms/"+room+"/chat", m);
 }
@@ -836,7 +961,10 @@ function floatEmoji(e){
   setTimeout(()=>s.remove(),2500);
 }
 document.querySelectorAll("#stickerRow button").forEach(b=> b.onclick=()=>sendChat(b.dataset.e,"react"));
-$("sendBtn").onclick = ()=>{ sendChat($("chatIn").value); $("chatIn").value=""; };
+$("sendBtn").onclick = ()=>{ sendChat($("chatIn").value); $("chatIn").value=""; $("chatBar").classList.remove("has-text"); };
+$("chatIn").addEventListener("input", ()=>$("chatBar").classList.toggle("has-text", !!$("chatIn").value.trim()));
+$("replyCancel").onclick=()=>{ replyTo=null; updateReplyChip(); };
+$("stickerBtn").onclick=()=>openSheet("stickerSheet");
 $("chatIn").addEventListener("keydown", e=>{ if(e.key==="Enter") $("sendBtn").click(); });
 document.querySelectorAll(".emojis button").forEach(b=> b.onclick=()=>sendChat(b.dataset.e,"react"));
 
@@ -1077,6 +1205,17 @@ function renderMembers(){
   updatePrivacyUI(); renderInviteAvatars();
   const leader = members.find(m=>m.id===leaderId);
   $("leaderName").textContent = leader ? leader.name + (leader.username ? " @" + leader.username : "") : "—";
+  const dl=$("drawerLeader");
+  if(dl && leader){
+    dl.innerHTML="";
+    const avw=document.createElement("span"); avw.className="avwrap"; avw.appendChild(avatarEl(leader.name, leader.av));
+    const cr=document.createElement("span"); cr.className="crown"; cr.textContent="👑"; avw.appendChild(cr);
+    const info=document.createElement("div");
+    const b=document.createElement("b"); b.textContent=leader.name;
+    const u=document.createElement("div"); u.className="sub";
+    u.textContent=(leader.username?"@"+leader.username+" ":"")+"🇮🇶 · قائد الغرفة";
+    info.append(b,u); dl.append(avw, info);
+  }
   $("roomTypePill").textContent = roomTypeLabel(roomType);
   $("voiceModeBox").classList.toggle("hidden", leaderId!==clientId);
   ["All","Leader","None"].forEach(k=>$("vm"+k).classList.toggle("act", voiceMode===k.toLowerCase()));
@@ -1268,7 +1407,7 @@ $("webLoadBtn").onclick = ()=>{
   sourceData = {...sourceData, url};
   $("webFrame").src = url;
   $("webBox").style.display="block";
-  broadcastSource({url});
+  $("sourceSheet").classList.add("hidden"); broadcastSource({url});
   toast("فُتح الرابط عند الجميع 🌐 إن ظهرت مساحة فارغة فالموقع يمنع التضمين — استخدم الفتح الخارجي");
 };
 $("webExternalBtn").onclick = ()=>{
@@ -1461,6 +1600,7 @@ $("fileLoadBtn").onclick = ()=>{
   }
   loadFileVideo(url, true);
   broadcastSource({url});
+  $("sourceSheet").classList.add("hidden");
   setTimeout(()=>pushFileState(true), 800);
   toast("📁 يُشغَّل الفيديو عند الجميع بمزامنة — إن لم يعمل فالملف غير عام أو كبير على Drive");
 };
@@ -1598,7 +1738,8 @@ async function pttStart(e){
   }
   if(!pttHeld){ pttStream.getTracks().forEach(t=>t.stop()); pttStream=null; return; }
   pttActive=true;
-  $("pttBtn").classList.add("talking"); $("pttBtn").textContent="🔴 تتكلم الآن… اترك للإيقاف";
+  $("pttBtn").classList.add("talking");
+  { const tn=$("talkingNote"); tn.textContent="🔴 تتكلم الآن… اترك للإيقاف"; tn.classList.add("show"); }
   for(const m of others){
     const pc=new RTCPeerConnection(RTC_CFG); pttPeers[m.id]=pc;
     pttStream.getTracks().forEach(t=>pc.addTrack(t,pttStream));
@@ -1641,7 +1782,7 @@ async function pttStart(e){
         au.srcObject=ev.streams[0];
       };
       pc.onicecandidate=ev=>{ if(ev.candidate) fbPost("/rooms/"+room+"/voice/"+clientId+"/"+senderId+"/iceT", ev.candidate.toJSON()); };
-      $("talkingNote").textContent="🔊 يتكلم الآن: "+(node.name||"عضو")+(node.username?" @"+node.username:"");
+      { const tn=$("talkingNote"); tn.textContent="🔊 يتكلم الآن: "+(node.name||"عضو")+(node.username?" @"+node.username:""); tn.classList.add("show"); }
       try{
         await pc.setRemoteDescription(node.offer);
         const ans=await pc.createAnswer(); await pc.setLocalDescription(ans);
@@ -1655,7 +1796,7 @@ async function pttStart(e){
         try{voiceRecv[senderId].pc.close();}catch(_){}
         delete voiceRecv[senderId];
         const au=document.getElementById("voice-"+senderId); if(au) au.remove();
-        $("talkingNote").textContent="محادثة صوتية حية أثناء المشاهدة عبر WebRTC بين الأجهزة. اضغط وابقَ ضاغطاً، واترك للإيقاف.";
+        updateVoiceNote();
       }
     }
   });
@@ -1664,7 +1805,7 @@ function pttStop(){
   pttHeld = false;
   if(!pttActive) return;
   pttActive=false;
-  $("pttBtn").classList.remove("talking"); $("pttBtn").textContent="🎙️ اضغط مطوّلاً وتكلم (صوت حي)";
+  $("pttBtn").classList.remove("talking"); updateVoiceNote();
   if(pttStream){ pttStream.getTracks().forEach(t=>t.stop()); pttStream=null; }
   Object.entries(pttPeers).forEach(([id,pc])=>{
     try{pc.close();}catch(_){}
@@ -1673,6 +1814,7 @@ function pttStop(){
   pttPeers={};
 }
 $("pttBtn").addEventListener("pointerdown", pttStart);
+$("pttBtn").addEventListener("contextmenu", e=>e.preventDefault());
 ["pointerup","pointerleave","pointercancel"].forEach(ev=>$("pttBtn").addEventListener(ev, pttStop));
 function startVoiceListener(){
   /* مستمع دائم للصوت الوارد حتى دون أن أتكلم */
@@ -1698,7 +1840,7 @@ function startVoiceListener(){
         au.srcObject=ev.streams[0];
       };
       pc.onicecandidate=ev=>{ if(ev.candidate) fbPost("/rooms/"+room+"/voice/"+clientId+"/"+senderId+"/iceT", ev.candidate.toJSON()); };
-      $("talkingNote").textContent="🔊 يتكلم الآن: "+(node.name||"عضو")+(node.username?" @"+node.username:"");
+      { const tn=$("talkingNote"); tn.textContent="🔊 يتكلم الآن: "+(node.name||"عضو")+(node.username?" @"+node.username:""); tn.classList.add("show"); }
       try{
         await pc.setRemoteDescription(node.offer);
         const ans=await pc.createAnswer(); await pc.setLocalDescription(ans);
@@ -1712,7 +1854,7 @@ function startVoiceListener(){
         try{voiceRecv[senderId].pc.close();}catch(_){}
         delete voiceRecv[senderId];
         const au=document.getElementById("voice-"+senderId); if(au) au.remove();
-        $("talkingNote").textContent="محادثة صوتية حية أثناء المشاهدة عبر WebRTC بين الأجهزة. اضغط وابقَ ضاغطاً، واترك للإيقاف.";
+        updateVoiceNote();
       }
     }
   });
@@ -1763,8 +1905,10 @@ async function join(){
   $("publicCard").classList.add("hidden");
   switchTab("home");
   $("roomCard").classList.remove("hidden");
-  $("queueCard").classList.remove("hidden");
   $("chatCard").classList.remove("hidden");
+  document.body.classList.add("inroom");
+  $("fabCreate").classList.add("hidden");
+  $("chat").appendChild(document.querySelector(".nowrow"));
   queueItems=[]; renderQueue();
   $("roomName").textContent = room;
   history.replaceState(null,"","?room="+encodeURIComponent(room));
@@ -1840,9 +1984,13 @@ function leaveRoom(){
   $("publicCard").classList.remove("hidden");
   switchTab("home");
   $("roomCard").classList.add("hidden");
-  $("queueCard").classList.add("hidden");
   $("chatCard").classList.add("hidden");
-  $("chat").innerHTML=""; seenChat.clear();
+  document.body.classList.remove("inroom");
+  ["settingsSheet","membersSheet","queueSheet","sourceSheet","controlsSheet","stickerSheet"]
+    .forEach(id=>$(id).classList.add("hidden"));
+  $("roomCard").appendChild(document.querySelector(".nowrow"));
+  document.documentElement.style.removeProperty("--roomBg");
+  $("chat").innerHTML=""; seenChat.clear(); replyTo=null; updateReplyChip();
   if(playerReady) player.stopVideo();
   $("playerBox").style.display="none";
   loadPublicRooms();
@@ -1857,6 +2005,7 @@ $("copyBtn").onclick = async ()=>{
 /* ---------- أزرار التشغيل ---------- */
 $("loadBtn").onclick = ()=>{
   const id = ytId($("ytUrl").value);
+  if(id) $("sourceSheet").classList.add("hidden");
   if(!id){ toast("الرابط غير صحيح — الصق رابط يوتيوب"); return; }
   loadVideo(id, 0, true);
   setTimeout(()=>pushState(true), 1200);
@@ -2035,7 +2184,7 @@ document.querySelectorAll("#srcGrid [data-tile]").forEach(b=>{
     if(tile==="likes"){ renderLocalVideos("sahra-likes","♡ Likes — فيديوهات أعجبتك"); return; }
     if(tile==="history"){ renderLocalVideos("sahra-history","History — شاهدتها مؤخراً"); return; }
     if(tile==="playlist"){
-      if(room){ switchTab("home"); $("queueCard").scrollIntoView({behavior:"smooth"}); }
+      if(room){ switchTab("home"); openSheet("queueSheet"); }
       else toast("🎞️ Playlist هي طابور غرفتك — أنشئ غرفة من يوتيوب ثم أضف فيديوهات للطابور وصوّتوا عليها");
       return;
     }
@@ -2052,8 +2201,8 @@ document.querySelectorAll("#srcGrid [data-tile]").forEach(b=>{
     }catch(_){ $("searchStatus").innerHTML='<p class="sub mt">⚠️ تعذّر جلب اللايف الآن — ابحث بالأعلى أو الصق رابط البث بالأسفل.</p>'; }
   };
 });
-$("toolStickerBtn").onclick=()=>{ $("stickerRow").scrollIntoView({behavior:"smooth",block:"center"}); };
-$("toolQueueBtn").onclick=()=>{ $("queueCard").scrollIntoView({behavior:"smooth"}); };
+$("toolStickerBtn").onclick=()=>openSheet("stickerSheet");
+$("toolQueueBtn").onclick=()=>openSheet("queueSheet");
 
 /* تحديث تلقائي للخلاصة */
 setInterval(()=>{ if(curTab==="home" && !room){ loadPublicRooms(); renderFriendsLive(); } $("fabCreate").classList.toggle("hidden", !!room); }, 20000);
@@ -2097,9 +2246,9 @@ async function renderFriendsLive(){
 }
 function updateVoiceNote(){
   const el=$("talkingNote"); if(!el || pttActive) return;
-  el.textContent = voiceMode==="none" ? "🔇 القائد قفل المايك — الدردشة النصية والبصمات شغّالة."
-    : voiceMode==="leader" ? "🎙️ المايك للقائد فقط — اضغط مطوّلاً على الزر الأبيض إن كنت القائد."
-    : "🎙️ اضغط مطوّلاً على زر المايك الأبيض وتكلم، واترك للإيقاف — الكل يقدر يتكلم.";
+  el.textContent = voiceMode==="none" ? "🔇 القائد قفل المايك"
+    : voiceMode==="leader" ? "🎙️ المايك للقائد فقط" : "";
+  el.classList.toggle("show", voiceMode!=="all");
 }
 [["vmAll","all"],["vmLeader","leader"],["vmNone","none"]].forEach(([id,mode])=>{
   $(id).onclick=async ()=>{
@@ -2137,29 +2286,34 @@ function renderAvatarPicker(){
   renderAvatarPicker(); renderProfileStats();
   $("bio").value = localStorage.getItem("sahra-bio") || "";
   $("bio").addEventListener("change", ()=>localStorage.setItem("sahra-bio", $("bio").value.trim()));
-  /* ترتيب الغرفة: الفيديو أولاً وكبيراً، والباقي مطوي */
+  /* غرفة مثل Rave: شريط علوي + فيديو + دردشة فقط — كل الخيارات مخفية بأوراق/درج */
   (function arrangeRoom(){
-    const rc=$("roomCard"), bar=rc.querySelector(".bar");
-    const zoom=document.querySelector(".zoombar"), playBar=$("playBtn").parentElement;
-    [playBar, zoom, $("stickerRow"), document.querySelector(".toolbar"), $("stage")]
-      .forEach(el=>{ if(el) rc.insertBefore(el, bar.nextSibling); });
-    const fold=(title, els)=>{
-      const d=document.createElement("details"); d.className="fold";
-      const sm=document.createElement("summary"); sm.textContent=title; d.appendChild(sm);
-      els.forEach(el=>{ if(el) d.appendChild(el); });
-      rc.appendChild(d); return d;
-    };
+    const rc=$("roomCard");
+    const move=(parent, els)=>els.forEach(el=>{ if(el) parent.appendChild(el); });
+    /* درج الأعضاء: القائد + الأعضاء + دعوة الأصدقاء + معلومات الغرفة */
     const memberLabel=[...rc.querySelectorAll("label")].find(l=>l.textContent.includes("أعضاء الغرفة"));
-    fold("👥 الأعضاء والقائد",[memberLabel,$("members"),$("bannedBox")]);
+    move($("drawerBody"), [memberLabel,$("members"),$("bannedBox"),$("voiceModeBox"),
+      document.querySelector(".inviterow"), document.querySelector(".toolbar"),
+      $("invitePanel"), rc.querySelector(".bar")]);
+    /* ورقة المصدر */
     const srcLabel=[...rc.querySelectorAll("label")].find(l=>l.textContent.includes("مصدر المشاهدة"));
-    fold("🎬 تغيير مصدر المشاهدة (القائد)",[srcLabel,document.querySelector(".srcseg"),$("sourceNote"),
+    move($("sourceBody"), [srcLabel,document.querySelector(".srcseg"),$("sourceNote"),
       $("ytPanel"),$("webPanel"),$("netflixPanel"),$("screenPanel"),$("filePanel")]);
-    /* دردشة قابلة للطي */
-    const cc=$("chatCard"), tg=document.createElement("button");
-    tg.className="ghost"; tg.style.cssText="width:100%;margin-bottom:10px"; tg.textContent="💬 الدردشة — اضغط للطي/الفتح";
-    cc.insertBefore(tg, cc.firstChild);
-    tg.onclick=()=>{ $("chat").classList.toggle("hidden"); };
+    /* ورقة التحكم: تشغيل/زوم */
+    const playNote=[...rc.querySelectorAll("p.sub")].find(x=>x.textContent.includes("مزامنة التشغيل"));
+    move($("controlsBody"), [$("playBtn").parentElement, document.querySelector(".zoombar"), playNote]);
+    /* ورقة الملصقات */
+    move($("stickerBody"), [$("stickerRow")]);
+    /* الطابور داخل ورقته */
+    $("queueCard").classList.remove("hidden");
+    move($("queueBody"), [$("queueCard")]);
+    /* إغلاق الأوراق: زر إغلاق أو نقر الخلفية */
+    document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).classList.add("hidden"));
+    ["membersSheet","queueSheet","sourceSheet","controlsSheet","stickerSheet"].forEach(id=>{
+      $(id).addEventListener("click", e=>{ if(e.target.id===id) e.target.classList.add("hidden"); });
+    });
   })();
+  window.openSheet=id=>$(id).classList.remove("hidden");
   $("name").value = localStorage.getItem("sahra-name") || "";
   $("username").value = localStorage.getItem("sahra-username") || "";
   $("hideUser").checked = localStorage.getItem("sahra-hide-user") === "1";
@@ -2277,8 +2431,8 @@ $("roomGear").onclick=()=>{ updateSettingsUI(); $("settingsSheet").classList.rem
 $("settingsClose").onclick=()=>$("settingsSheet").classList.add("hidden");
 $("settingsSheet").addEventListener("click", e=>{ if(e.target.id==="settingsSheet") e.target.classList.add("hidden"); });
 $("roomClose").onclick=()=>leaveRoom();
-$("roomSearch").onclick=()=>switchTab("create");
-$("roomPeople").onclick=()=>{ const f=[...document.querySelectorAll("#roomCard details.fold")][0]; if(f){ f.open=true; f.scrollIntoView({behavior:"smooth"}); } };
+$("roomSearch").onclick=()=>{ if(leaderId===clientId) openSheet("sourceSheet"); else switchTab("create"); };
+$("roomPeople").onclick=()=>{ renderRoomFriends(); renderMembers(); openSheet("membersSheet"); };
 $("nextBtn").onclick=()=>$("playNextBtn").click();
 $("likeBtn").onclick=()=>{
   if(!currentVideo){ toast("شغّل فيديو أولاً ثم اضغط ♡"); return; }
@@ -2290,7 +2444,7 @@ $("likeBtn").onclick=()=>{
 };
 /* شريط الدردشة */
 $("mentionBtn").onclick=()=>{ $("chatIn").value+="@"; $("chatIn").focus(); };
-$("addFriendBtn").onclick=()=>switchTab("friends");
+$("addFriendBtn").onclick=()=>{ renderRoomFriends(); $("invitePanel").classList.remove("hidden"); openSheet("membersSheet"); };
 $("chatShareBtn").onclick=()=>$("inviteBtn").click();
 $("chatGlobeBtn").onclick=()=>{ updateSettingsUI(); $("settingsSheet").classList.remove("hidden"); };
 $("imgBtn").onclick=()=>$("imgFile").click();
@@ -2437,6 +2591,15 @@ $("adultHide").addEventListener("change", ()=>{
     $("statTime").textContent=sec>=3600?(sec/3600).toFixed(1)+" ساعة":Math.round(sec/60)+" دقيقة";
     $("statRooms").textContent=+localStorage.getItem("sahra-rooms-joined")||0;
     refreshTopAvatar();
+/* لوحة المفاتيح: الفيديو يبقى مثبّتاً فوق والدردشة تنكمش */
+(function vvFit(){
+  const vv=window.visualViewport; if(!vv) return;
+  const fit=()=>{
+    document.documentElement.style.setProperty("--appH", vv.height+"px");
+    const c=$("chat"); if(c && room) c.scrollTop=c.scrollHeight;
+  };
+  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit();
+})();
   };
   head.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{
     head.querySelectorAll("[data-ptab]").forEach(x=>x.classList.toggle("act", x===b));
