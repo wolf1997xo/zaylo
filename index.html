@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0b0b14">
 <title>Zaylo 🍿 — مشاهدة سوا</title>
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://zaylo-7ab80-default-rtdb.europe-west1.firebasedatabase.app" crossorigin>
+<link rel="preconnect" href="https://i.ytimg.com">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍿</text></svg>">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -182,9 +184,11 @@
 
   /* ===== نمط Rave من صور المستخدم: هوية Zaylo الخاصة ===== */
   body{background:radial-gradient(560px 420px at 88% 0%,rgba(255,140,40,.55),transparent 62%),radial-gradient(640px 520px at 8% 18%,rgba(40,90,255,.75),transparent 65%),radial-gradient(720px 620px at 55% 105%,rgba(140,40,255,.65),transparent 68%),linear-gradient(180deg,#24106b,#170a45 55%,#0d0630);background-attachment:fixed;padding-bottom:96px}
-  #splash{position:fixed;inset:0;background:#000;z-index:99;display:flex;align-items:center;justify-content:center;transition:opacity .6s}
+  #splash{position:fixed;inset:0;background:#000;z-index:99;display:flex;align-items:center;justify-content:center;transition:opacity .25s}
   #splash.gone{opacity:0;pointer-events:none}
   #splash .wm{color:#fff;font-size:64px;font-weight:900;letter-spacing:-2px;direction:ltr}
+  .skel{border-radius:18px;background:linear-gradient(100deg,rgba(255,255,255,.06) 40%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.06) 60%);background-size:200% 100%;animation:skel 1.2s infinite;height:150px;margin:12px 0}
+  @keyframes skel{to{background-position:-200% 0}}
   .wm{font-weight:900;letter-spacing:-1px;direction:ltr}
   header{justify-content:space-between;align-items:center;padding:16px 18px 4px}
   header .logo{color:#fff;font-size:34px;font-weight:900;letter-spacing:-1.5px;direction:ltr;text-shadow:0 2px 14px rgba(0,0,0,.4)}
@@ -827,7 +831,7 @@ const db = p => FIREBASE_DB.replace(/\/$/,"") + p + ".json";
 async function fbPut(path, data){ if(!online) return; try{ await fetch(db(path),{method:"PUT",body:JSON.stringify(data)}); }catch(_){} }
 async function fbPost(path, data){ if(!online) return; try{ await fetch(db(path),{method:"POST",body:JSON.stringify(data)}); }catch(_){} }
 async function fbDelete(path){ if(!online) return; try{ await fetch(db(path),{method:"DELETE"}); }catch(_){} }
-async function fbGet(path){ if(!online) return null; try{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),6000); const r=await fetch(db(path),{signal:ctl.signal}); clearTimeout(to); return await r.json(); }catch(_){ return null; } }
+async function fbGet(path, ms){ if(!online) return null; try{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(), ms||6000); const r=await fetch(db(path),{signal:ctl.signal}); clearTimeout(to); return await r.json(); }catch(_){ return null; } }
 function listen(path, cb){
   if(!online) return null;
   const es = new EventSource(db(path));
@@ -1130,19 +1134,9 @@ function saveLocalPublic(){
   list.unshift({room, title:roomTitle||room, ownerName:myName, updatedAt:Date.now()});
   localStorage.setItem("sahra-public-local", JSON.stringify(list.slice(0,20)));
 }
-async function loadPublicRooms(){
+let feedLoading=false, feedRendered=false;
+function renderPublicRooms(rooms){
   const box = $("publicList");
-  let rooms = [];
-  if(online){
-    const data = await fbGet("/publicRooms");
-    const now = Date.now();
-    if(data) rooms = Object.entries(data)
-      .filter(([,v])=>v && now-(v.updatedAt||0) < 120000)
-      .map(([code,v])=>({room:code, title:v.title||code, ownerName:v.ownerName||"", ownerUsername:v.ownerUsername||"", count:v.count||0, videoId:v.videoId||"", src:v.src||"", updatedAt:v.updatedAt}))
-      .sort((a,b)=>b.updatedAt-a.updatedAt);
-  } else {
-    rooms = localPublicRooms().map(r=>({...r, count:0, local:true}));
-  }
   if(adultBlockOn) rooms = rooms.filter(r=>!/18\+|للكبار|بالغين|adult|xxx|سكس/i.test(r.title||""));
   box.innerHTML = "";
   if(!rooms.length){
@@ -1159,7 +1153,7 @@ async function loadPublicRooms(){
     const th=document.createElement("div"); th.className="thumb";
     if(r.videoId){
       const img=document.createElement("img"); img.loading="lazy"; img.alt="";
-      img.src="https://i.ytimg.com/vi/"+r.videoId+"/hqdefault.jpg";
+      img.src="https://i.ytimg.com/vi/"+r.videoId+"/mqdefault.jpg"; img.decoding="async";
       img.onerror=()=>{ img.remove(); th.textContent="🍿"; };
       th.appendChild(img);
     } else th.textContent = ({music:"🎵",netflix:"🎞️",web:"🌐",screen:"🖥️",file:"📁"})[r.src] || "🍿";
@@ -1181,6 +1175,36 @@ async function loadPublicRooms(){
     grid.appendChild(card);
   });
   box.appendChild(grid);
+}
+function feedSkeleton(){
+  const box=$("publicList"); box.innerHTML="";
+  for(let i=0;i<3;i++){ const d=document.createElement("div"); d.className="skel"; box.appendChild(d); }
+}
+async function loadPublicRooms(){
+  if(feedLoading) return; feedLoading=true;
+  try{
+    if(!feedRendered){
+      let cached=null;
+      try{ cached=JSON.parse(localStorage.getItem("sahra-feed-cache")||"null"); }catch(_){}
+      if(cached && cached.rooms && cached.rooms.length && Date.now()-(cached.at||0)<300000){
+        renderPublicRooms(cached.rooms); feedRendered=true;
+      } else if(online){ feedSkeleton(); }
+    }
+    let rooms = [];
+    if(online){
+      const data = await fbGet("/publicRooms", 3500);
+      if(data===null && feedRendered) return; /* فشل الشبكة: أبقِ المعروض */
+      const now = Date.now();
+      if(data) rooms = Object.entries(data)
+        .filter(([,v])=>v && now-(v.updatedAt||0) < 120000)
+        .map(([code,v])=>({room:code, title:v.title||code, ownerName:v.ownerName||"", ownerUsername:v.ownerUsername||"", count:v.count||0, videoId:v.videoId||"", src:v.src||"", updatedAt:v.updatedAt}))
+        .sort((a,b)=>b.updatedAt-a.updatedAt);
+      try{ localStorage.setItem("sahra-feed-cache", JSON.stringify({at:Date.now(), rooms})); }catch(_){}
+    } else {
+      rooms = localPublicRooms().map(r=>({...r, count:0, local:true}));
+    }
+    renderPublicRooms(rooms); feedRendered=true;
+  } finally { feedLoading=false; }
 }
 $("refreshPublicBtn").onclick = loadPublicRooms;
 function updatePublicIndex(){
@@ -1619,7 +1643,7 @@ function renderQueue(){
   queueItems.forEach((q,i)=>{
     const d=document.createElement("div"); d.className="qitem";
     const th=document.createElement("img"); th.className="qthumb"; th.loading="lazy"; th.alt="";
-    th.src="https://i.ytimg.com/vi/"+q.videoId+"/hqdefault.jpg";
+    th.src="https://i.ytimg.com/vi/"+q.videoId+"/mqdefault.jpg"; th.decoding="async";
     const g=document.createElement("span"); g.className="grow";
     g.textContent=(i+1)+". "+(q.title||("▶️ youtu.be/"+q.videoId))+" — أضافه "+(q.name||"عضو")+(q.username?" @"+q.username:"");
     const votes=q.votes?Object.keys(q.votes).length:0;
@@ -2060,7 +2084,7 @@ function renderVideos(items, heading){
     const id=ytId("https://www.youtube.com"+v.url);
     const card=document.createElement("button"); card.type="button"; card.className="vidcard";
     const img=document.createElement("img"); img.loading="lazy"; img.alt="";
-    img.src="https://i.ytimg.com/vi/"+id+"/hqdefault.jpg";
+    img.src="https://i.ytimg.com/vi/"+id+"/mqdefault.jpg"; img.decoding="async";
     const vb=document.createElement("div"); vb.className="vb";
     const h=document.createElement("h4"); h.textContent=v.title||"فيديو";
     const meta=document.createElement("div"); meta.className="vm";
@@ -2227,11 +2251,10 @@ async function renderFriendsLive(){
   const box=$("friendsLive"); if(!box) return;
   const f=myFriends(); box.innerHTML="";
   if(!f.length || room) return;
-  const rows=[];
-  for(const fr of f.slice(0,20)){
+  const rows=(await Promise.all(f.slice(0,20).map(async fr=>{
     const pr=await friendPresence(fr.username);
-    if(pr && pr.room) rows.push({fr,pr});
-  }
+    return (pr && pr.room) ? {fr,pr} : null;
+  }))).filter(Boolean);
   if(!rows.length) return;
   const h=document.createElement("b"); h.textContent="🟢 أصدقاؤك يشاهدون الآن — ادخل معهم بنقرة";
   box.appendChild(h);
@@ -2326,13 +2349,17 @@ function renderAvatarPicker(){
     toast("وصل الفيديو 🎬 ادخل غرفة لتشغيله مع أصدقائك");
   }
   loadPublicRooms();
-  renderFriends();
-  renderFriendsLive();
-  pushGlobalPresence();
+  const idle = window.requestIdleCallback ? cb=>requestIdleCallback(cb,{timeout:1500}) : cb=>setTimeout(cb,600);
+  idle(()=>{ renderFriends(); renderFriendsLive(); pushGlobalPresence(); });
   window.addEventListener("beforeunload", ()=>{
     if(online && room) fetch(db("/rooms/"+room+"/presence/"+clientId), {method:"DELETE", keepalive:true}).catch(()=>{});
   });
-  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.addEventListener("message", e=>{
+      if(e.data && e.data.type==="zaylo-update") toast("✨ تحديث متوفر — حدّث الصفحة لتطبيقه");
+    });
+    window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+  }
 })();
 
 /* ===== نمط Rave: إضافات الواجهة (هوية Zaylo) ===== */
@@ -2344,7 +2371,7 @@ function renderLocalVideos(key, heading){
   if(!items.length){ $("searchStatus").innerHTML+='<p class="sub mt">فارغة بعد — '+(key==="sahra-likes"?"اضغط ♡ داخل أي غرفة لحفظ الفيديو هنا.":"شاهد فيديو وسيظهر هنا.")+'</p>'; return; }
   items.forEach(v=>{
     const card=document.createElement("button"); card.type="button"; card.className="vidcard";
-    const img=document.createElement("img"); img.loading="lazy"; img.alt=""; img.src="https://i.ytimg.com/vi/"+v.id+"/hqdefault.jpg";
+    const img=document.createElement("img"); img.loading="lazy"; img.alt=""; img.src="https://i.ytimg.com/vi/"+v.id+"/mqdefault.jpg"; img.decoding="async";
     const vb=document.createElement("div"); vb.className="vb";
     const h=document.createElement("h4"); h.textContent=v.title||"فيديو";
     vb.append(h); card.append(img,vb);
@@ -2617,7 +2644,7 @@ setInterval(()=>{ localStorage.setItem("sahra-time-sec", String((+localStorage.g
 setInterval(()=>{ $("srcNext").classList.toggle("hidden", curTab!=="create"); }, 600);
 $("srcNext").onclick=()=>{ $("ytSearch").focus(); $("ytSearch").scrollIntoView({behavior:"smooth",block:"center"}); };
 /* شاشة البداية */
-setTimeout(()=>{ const sp=$("splash"); sp.classList.add("gone"); setTimeout(()=>sp.remove(), 700); }, 1100);
+requestAnimationFrame(()=>requestAnimationFrame(()=>{ const sp=$("splash"); if(sp){ sp.classList.add("gone"); setTimeout(()=>sp.remove(), 300); } }));
 refreshTopAvatar();
 
 </script>
