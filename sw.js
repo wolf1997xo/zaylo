@@ -1,5 +1,5 @@
 // عامل خدمة: الكاش أولاً لفتح فوري، والتحديث بالخلفية (stale-while-revalidate)
-const CACHE = "zaylo-v21";
+const CACHE = "zaylo-v22";
 const ASSETS = ["./", "index.html", "manifest.json"];
 
 self.addEventListener("install", e => {

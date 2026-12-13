@@ -551,6 +551,72 @@
     body.inroom.kb-open #chatCard{flex:1 1 auto;min-width:0;min-height:96px}
   }
 
+
+  /* ===== zaylo-v22: رئيسية نظيفة — غرف شغّالة + زر + فقط، والباقي بدرج جانبي ===== */
+  nav{display:none!important}
+  body{padding-bottom:28px}
+  #fabCreate{bottom:calc(26px + env(safe-area-inset-bottom,0px))!important}
+  #srcNext{bottom:calc(26px + env(safe-area-inset-bottom,0px))!important}
+  #heroBox{display:none!important}
+  #publicCard>.bar{display:none!important}
+  #drawerBtn{border:0;background:none}
+  #drawerBtn .ic{width:30px;height:30px}
+  #drawerBackdrop{position:fixed;inset:0;background:rgba(4,2,16,.6);z-index:40;opacity:0;pointer-events:none;transition:opacity .28s ease;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  #drawerBackdrop.open{opacity:1;pointer-events:auto}
+  #sideDrawer{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(86vw,340px);z-index:41;overflow-y:auto;overscroll-behavior:contain;
+    background:linear-gradient(180deg,#2a1660 0%,#1a0c48 55%,#120736 100%);border-inline-end:1px solid rgba(255,255,255,.16);
+    box-shadow:0 0 44px rgba(0,0,0,.55);padding:calc(16px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px));
+    transform:translateX(105%);transition:transform .3s cubic-bezier(.32,.72,.24,1)}
+  [dir=ltr] #sideDrawer{transform:translateX(-105%)}
+  #sideDrawer.open{transform:translateX(0)}
+  #sideDrawer .dhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  #sideDrawer .dhead .logo{flex:1;color:#fff;font-size:28px;font-weight:900;letter-spacing:-1.5px;direction:ltr}
+  #drawerClose{background:none;border:0;color:#fff;padding:6px}
+  #drawerClose .ic{width:26px;height:26px}
+  #sideDrawer .dsect{font-size:13px;font-weight:800;color:#b9a8ff;letter-spacing:.4px;margin:20px 2px 8px}
+  #sideDrawer .dentry{display:flex;align-items:center;gap:12px;width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+    color:#fff;font-size:17px;font-weight:700;border-radius:16px;padding:14px 16px;margin:0 0 8px;text-align:start}
+  #sideDrawer .dentry:active{background:rgba(255,255,255,.14)}
+  #sideDrawer .dentry .ic{width:24px;height:24px;flex:0 0 24px}
+  #sideDrawer .hsearch{margin:0 0 4px}
+  #sideDrawer .notifbar{font-size:17px;padding:16px;margin:0 0 8px;border-radius:16px}
+  #sideDrawer .sectrow{font-size:17px;margin:4px 2px 8px}
+  #sideDrawer .friend{background:rgba(255,255,255,.06);border-radius:14px;padding:10px 12px;margin:0 0 8px}
+  #sideDrawer #friendsLive{margin:0}
+  #sideDrawer .dopt{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+    border-radius:16px;padding:13px 16px;margin:0 0 8px;font-size:16px}
+  #sideDrawer .dopt label.chk{flex:1;margin:0}
+  #sideDrawer .dfoot{margin-top:22px;display:flex;align-items:center;gap:8px;color:#cfc4ff;font-size:13px}
+  body.inroom #sideDrawer,body.inroom #drawerBackdrop{display:none!important}
+
+  /* واجهة الرئيسية مثل لقطة المستخدم: أفاتار يسار، شعار وسط، أصدقاء+ترس يمين */
+  header{direction:ltr;padding:calc(14px + env(safe-area-inset-top,0px)) 20px 8px;gap:10px}
+  header .logo{flex:1;text-align:center;font-size:40px}
+  #topFriendsBtn{border:0;background:none;color:#fff;padding:4px}
+  #topFriendsBtn .ic{width:34px;height:34px}
+  #drawerBtn .ic{width:27px;height:27px;opacity:.92}
+  #topAvatar{width:52px;height:52px}
+  /* بطاقات غرف أفقية: مصغّرة يسار + عنوان وأفاتارات يمين */
+  .feedgrid{gap:14px;margin-top:10px}
+  .roomcard{direction:ltr;display:flex;background:rgba(24,10,58,.66);border:0;border-radius:22px;min-height:118px;overflow:hidden;cursor:pointer;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 8px 22px rgba(0,0,0,.28)}
+  .roomcard .thumb{flex:0 0 42%;aspect-ratio:auto;border-radius:22px 0 0 22px;position:relative;overflow:hidden}
+  [dir=rtl] .roomcard .thumb{border-radius:22px 0 0 22px}
+  .roomcard .thumb::after{content:"\25B6";position:absolute;top:10px;right:10px;background:rgba(255,255,255,.55);color:rgba(20,10,40,.75);
+    font-size:13px;line-height:1;padding:7px 12px;border-radius:9px}
+  .roomcard .livebadge,.roomcard .viewers{display:none!important}
+  .roomcard .body{flex:1;min-width:0;padding:13px 16px 11px;display:flex;flex-direction:column;position:relative}
+  .roomcard h3{font-size:17px;font-weight:600;line-height:1.45;color:#fff;text-align:left}
+  .roomcard .meta{display:none!important}
+  .roomcard .body>button{display:none!important}
+  .roomcard .avrow{margin-top:auto;padding-top:8px;direction:ltr}
+  .roomcard .avrow .av{width:46px;height:46px;font-size:17px;margin-inline-start:0;margin-right:7px;border:0}
+  .roomcard .avrow .av:first-child{margin-inline-start:0}
+  .roomcard .avrow .more{position:absolute;top:44px;right:12px;background:#e01e37;color:#fff;font-size:14px;font-weight:800;
+    border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;margin:0}
+  /* زر + الأبيض الكبير أسفل اليمين */
+  #fabCreate{left:auto!important;right:20px;width:84px;height:84px;font-size:48px;color:#111;background:#fff}
+  .emptyfeed{color:#e6dcff;font-size:16px;padding-top:56px}
 </style>
 </head>
 <body>
@@ -560,8 +626,8 @@
 <header>
   <button class="topbtn" id="topAvatar" title="حسابي"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M5 20c.6-3.6 3.4-5.4 7-5.4s6.4 1.8 7 5.4"/></svg></button>
   <div class="logo">zaylo</div>
-  <button class="topbtn" id="topFriends" title="الأصدقاء" style="border:0;background:none"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M3 20c.4-3.4 2.9-5.2 6-5.2s5.6 1.8 6 5.2"/><path d="M15.6 4.9a3.6 3.6 0 0 1 0 6.4M17.8 15.1c2 .7 3.1 2.3 3.4 4.9"/></svg></button>
-  <div class="pill"><span class="dot" id="netDot"></span><span id="netTxt">وضع تجريبي</span></div>
+  <button class="topbtn" id="topFriendsBtn" title="الأصدقاء" aria-label="الأصدقاء"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.8"/><path d="M2.5 20c.5-3.8 3.1-5.7 6.5-5.7s6 1.9 6.5 5.7z"/><circle cx="17" cy="9" r="3"/><path d="M16.4 14.6c2.7.2 4.6 2 5.1 5.4h-4.2c-.3-2.2-.9-4-1.9-5.3.3-.1.7-.1 1-.1z"/></svg></button>
+  <button class="topbtn" id="drawerBtn" title="القائمة" aria-label="فتح القائمة الجانبية"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </header>
 
 <main class="wrap" id="tabHome">
@@ -925,6 +991,28 @@
   <div id="recBar"><span class="rdot"></span><span>جارٍ التسجيل… <b id="recTime">0</b>/30 ثانية</span><button id="recSendBtn">إرسال البصمة</button><button class="ghost" id="recCancelBtn">إلغاء</button></div>
   <button class="ghost sheetclose" data-close="stickerSheet">إغلاق</button>
 </div></div>
+
+<div id="drawerBackdrop"></div>
+<aside id="sideDrawer" aria-label="القائمة الجانبية">
+  <div class="dhead"><div class="logo">zaylo</div>
+    <button id="drawerClose" title="إغلاق" aria-label="إغلاق القائمة"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <button class="dentry" data-dtab="home"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg>الرئيسية — الغرف الشغّالة</button>
+  <button class="dentry" data-dtab="create"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>إنشاء غرفة</button>
+  <button class="dentry" data-dtab="friends"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M3 20c.4-3.4 2.9-5.2 6-5.2s5.6 1.8 6 5.2"/><path d="M15.6 4.9a3.6 3.6 0 0 1 0 6.4M17.8 15.1c2 .7 3.1 2.3 3.4 4.9"/></svg>الأصدقاء</button>
+  <button class="dentry" data-dtab="profile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M5 20c.6-3.6 3.4-5.4 7-5.4s6.4 1.8 7 5.4"/></svg>حسابي</button>
+  <button class="dentry" data-dtab="vip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>VIP</button>
+  <div class="dsect">بحث</div>
+  <div id="drawerSearch"></div>
+  <div class="dsect">الإشعارات</div>
+  <div id="drawerNotif"></div>
+  <div class="dsect">الدعوات</div>
+  <div id="drawerInvites"></div>
+  <div class="dsect">عام — خيارات الخلاصة</div>
+  <div id="drawerOpts"></div>
+  <button class="dentry" id="drawerRefresh"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>تحديث الغرف العامة</button>
+  <div class="dfoot"><span class="dot" id="netDot"></span><span id="netTxt">وضع تجريبي</span></div>
+<button id="topFriends" class="hidden" aria-hidden="true" tabindex="-1"></button>
+</aside>
 <button id="fabCreate" title="أنشئ غرفة">+</button>
 <button id="srcNext" class="hidden" title="التالي">›</button>
 <nav>
@@ -3433,6 +3521,49 @@ refreshTopAvatar();
   apply();
 })();
 
+
+/* ===== zaylo-v22: درج جانبي — كل الخيارات هنا، والرئيسية غرف + زر + فقط ===== */
+(function sideDrawer(){
+  const drawer=$("sideDrawer"), back=$("drawerBackdrop");
+  if(!drawer||!back) return;
+  const move=(parent,el)=>{ if(parent&&el) parent.appendChild(el); };
+  move($("drawerSearch"), document.querySelector(".hsearch"));
+  move($("drawerNotif"), $("notifBtn"));
+  move($("drawerNotif"), $("iosInstall"));
+  move($("drawerInvites"), $("invitesBox"));
+  move($("drawerInvites"), $("friendsLive"));
+  const inv=$("invitesBox");
+  if(inv && !inv.children.length){
+    const e=document.createElement("p"); e.className="sub"; e.style.margin="0 2px 8px";
+    e.textContent="لا دعوات محفوظة بعد — روابط الغرف اللي توصلك تظهر هنا.";
+    inv.appendChild(e);
+  }
+  const adultLbl=$("adultHide") ? $("adultHide").closest("label") : null;
+  if(adultLbl){
+    const row=document.createElement("div"); row.className="dopt";
+    row.appendChild(adultLbl); $("drawerOpts").appendChild(row);
+  }
+  const open=()=>{ drawer.classList.add("open"); back.classList.add("open"); };
+  const close=()=>{ drawer.classList.remove("open"); back.classList.remove("open"); };
+  $("drawerBtn").onclick=open;
+  $("drawerClose").onclick=close;
+  back.onclick=close;
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); });
+  drawer.querySelectorAll("[data-dtab]").forEach(b=>{
+    b.onclick=()=>{ close(); switchTab(b.dataset.dtab); };
+  });
+  $("drawerRefresh").onclick=()=>{ close(); switchTab("home"); loadPublicRooms(); toast("🌐 الغرف العامة الشغّالة الآن"); };
+  const hs=$("homeSearchBtn");
+  if(hs) hs.addEventListener("click",()=>{ if($("homeSearch").value.trim()) close(); });
+  if(inv) inv.addEventListener("click",e=>{ if(e.target.closest("button")) close(); });
+  const tf=$("topFriendsBtn"); if(tf) tf.onclick=()=>switchTab("friends");
+  /* نقرة على بطاقة الغرفة كلها تدخّل الغرفة (مثل اللقطة، بلا زر ظاهر) */
+  document.addEventListener("click",e=>{
+    const card=e.target.closest(".roomcard"); if(!card) return;
+    const b=card.querySelector(".body>button"); if(b && e.target!==b) b.click();
+  });
+  window.__zayloDrawer={open:open,close:close};
+})();
 </script>
 </body>
 </html>
