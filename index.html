@@ -525,6 +525,32 @@
   #iosInstall .grow{flex:1}
   #iosInstall button{background:none;border:0;color:#fff;font-size:20px;padding:2px 6px;flex:0 0 auto}
 
+  /* ===== zaylo-v20: لوحة المفاتيح — فيديو صغير فوق، دردشة ظاهرة، إدخال فوق الكيبورد ===== */
+  body.inroom #tabHome{top:var(--vvtop,0px);bottom:auto;left:0;right:0;height:var(--vvh,var(--appH,100dvh));transition:height .25s ease,top .25s ease}
+  body.inroom #stage{transition:min-height .25s ease,height .25s ease}
+  body.inroom #playerBox,body.inroom .mediabox{transition:width .25s ease}
+  body.inroom.kb-open #roomTop{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:6px;gap:16px}
+  body.inroom.kb-open #roomTop .logo{font-size:23px}
+  body.inroom.kb-open #roomTop .iconbtn .ic{width:24px;height:24px}
+  body.inroom.kb-open #roomCard{flex:0 1 auto;min-height:0}
+  body.inroom.kb-open #stage{flex:0 0 auto;height:var(--kbVideoH,120px);min-height:0;max-height:var(--kbVideoH,120px);overflow:hidden}
+  body.inroom.kb-open #playerBox,body.inroom.kb-open .mediabox{width:min(100%,calc(var(--kbVideoH,120px)*16/9));height:var(--kbVideoH,120px);aspect-ratio:auto;margin-inline:auto}
+  body.inroom.kb-open #stagePh{width:min(100%,calc(var(--kbVideoH,120px)*16/9));height:var(--kbVideoH,120px);max-height:var(--kbVideoH,120px);aspect-ratio:auto;margin-inline:auto}
+  body.inroom.kb-open #stage.music #playerBox{height:var(--kbVideoH,120px)}
+  body.inroom.kb-open #chatCard{flex:1 1 auto;min-height:120px}
+  body.inroom.kb-open #chat{flex:1 1 auto;min-height:0;padding-top:8px;gap:10px}
+  body.inroom.kb-open .chatbar{flex:0 0 auto;padding-bottom:7px;min-height:52px}
+  body.inroom.kb-open #pttBtn{width:58px;height:58px;flex-basis:58px;margin-top:-20px}
+  body.inroom.kb-open #pttBtn .ic{width:27px;height:27px}
+  body.inroom.kb-open #replyChip{flex:0 0 auto;padding-top:5px;padding-bottom:5px}
+  /* أفقي مع كيبورد: نفس المنطق، لا دردشة جانبية مختفية */
+  @media (orientation:landscape) and (max-height:520px){
+    body.inroom.kb-open #tabHome{flex-direction:column}
+    body.inroom.kb-open #roomCard{flex:0 1 auto;display:block}
+    body.inroom.kb-open #stage{flex:0 0 auto}
+    body.inroom.kb-open #chatCard{flex:1 1 auto;min-width:0;min-height:96px}
+  }
+
 </style>
 </head>
 <body>
@@ -605,7 +631,7 @@
   <section class="card hidden" id="roomCard">
     <div id="roomTop">
       <button class="iconbtn" id="roomClose" title="خروج" aria-label="خروج"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-      <button class="iconbtn" id="roomGear" title="إعدادات الغرفة" aria-label="إعدادات الغرفة"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.3 5.3l2.2 2.2M16.5 16.5l2.2 2.2M18.7 5.3l-2.2 2.2M7.5 16.5l-2.2 2.2"/></svg></button>
+      <button class="iconbtn" id="roomGear" title="إعدادات الغرفة" aria-label="إعدادات الغرفة"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <div class="logo">zaylo</div>
       <button class="iconbtn" id="roomSearch" title="اختر فيديو" aria-label="اختر فيديو"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M15.8 15.8L21 21"/><path d="M9.3 7.9v5.2l4.4-2.6z" fill="currentColor" stroke="none"/></svg></button>
       <button class="iconbtn" id="roomPeople" title="الأعضاء" aria-label="الأعضاء"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M3 20c.4-3.4 2.9-5.2 6-5.2s5.6 1.8 6 5.2"/><path d="M15.6 4.9a3.6 3.6 0 0 1 0 6.4M17.8 15.1c2 .7 3.1 2.3 3.4 4.9"/></svg><span class="bdg" id="peopleBadge">1</span></button>
@@ -3328,6 +3354,51 @@ refreshTopAvatar();
   });
   ["mapSheet","inviteSelSheet"].forEach(id=>$(id).addEventListener("click",e=>{
     if(e.target.id===id) e.target.classList.add("hidden"); }));
+})();
+
+/* ===== zaylo-v20: كيبورد الغرفة مثل Rave — فيديو صغير + دردشة ظاهرة + إدخال فوق الكيبورد ===== */
+(function kbLayout(){
+  const vv=window.visualViewport||null;
+  const chatIn=$("chatIn"), chat=$("chat"), root=document.documentElement;
+  if(!chatIn||!chat) return;
+  let focused=false, focusAt=0, baseH=0, wasOpen=false, raf=0;
+  const scrollBottom=()=>requestAnimationFrame(()=>{ chat.scrollTop=chat.scrollHeight; });
+  function apply(){
+    const vvh=Math.round(vv?vv.height:window.innerHeight);
+    const vvtop=Math.round(vv?vv.offsetTop||0:0);
+    if(!focused || vvh>baseH) baseH=Math.max(baseH,vvh,window.innerHeight||0);
+    const kb=Math.max(0,baseH-vvh);
+    const mobile=window.innerWidth<900 || (window.matchMedia&&matchMedia("(pointer:coarse)").matches);
+    const grace=focused && (Date.now()-focusAt<700);
+    const open=document.body.classList.contains("inroom") && mobile &&
+      (kb>120 || (focused&&kb>40) || grace);
+    root.style.setProperty("--vvh",vvh+"px");
+    root.style.setProperty("--vvtop",vvtop+"px");
+    root.style.setProperty("--appH",vvh+"px");
+    const replyH=$("replyChip")&&$("replyChip").classList.contains("show")?34:0;
+    const reserve=42+120+52+replyH; /* شريط علوي + دردشة دنيا + شريط إدخال */
+    const target=Math.min(150,Math.round(baseH*.21),Math.round(window.innerWidth*9/16));
+    const videoH=Math.max(56,Math.min(target,Math.max(56,vvh-reserve)));
+    root.style.setProperty("--kbVideoH",videoH+"px");
+    document.body.classList.toggle("kb-open",!!open);
+    if(open && (!wasOpen || kb>40)) scrollBottom();
+    wasOpen=!!open;
+    return {open:!!open,vvh:vvh,vvtop:vvtop,kb:kb,videoH:videoH,baseH:baseH};
+  }
+  const queue=()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(apply); };
+  if(vv){ vv.addEventListener("resize",queue); vv.addEventListener("scroll",queue); }
+  window.addEventListener("resize",queue);
+  window.addEventListener("orientationchange",()=>{ baseH=0; setTimeout(queue,80); setTimeout(queue,350); });
+  chatIn.addEventListener("focus",()=>{ focused=true; focusAt=Date.now(); apply();
+    setTimeout(apply,120); setTimeout(()=>{apply();scrollBottom();},380); });
+  chatIn.addEventListener("blur",()=>{ focused=false; setTimeout(apply,60); setTimeout(apply,320); });
+  /* رسالة جديدة أثناء الكتابة: انزل لآخر الدردشة حتى ترى كلام المقابل */
+  if(window.MutationObserver){
+    new MutationObserver(()=>{ if(document.body.classList.contains("kb-open")) scrollBottom(); })
+      .observe(chat,{childList:true});
+  }
+  window.__zayloKb={apply:apply,scrollBottom:scrollBottom};
+  apply();
 })();
 
 </script>
