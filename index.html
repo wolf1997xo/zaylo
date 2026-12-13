@@ -135,6 +135,39 @@
   nav #navCreate{color:#fff}
   nav #navCreate .ic{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--acc),#ff7a45);font-size:26px;margin-top:-24px;box-shadow:0 8px 20px rgba(255,77,109,.45);border:3px solid var(--bg)}
   .secttl{font-size:19px;margin:18px 2px 4px}
+
+  /* ===== مطابقة تجربة Rave (من فيديو المستخدم): سديم بنفسجي، بطاقات أفقية، + عائم، فيديو فوق ودردشة تحت ومايك أبيض دائري ===== */
+  body{background:radial-gradient(700px 480px at 85% -5%,rgba(255,0,128,.55),transparent 60%),radial-gradient(700px 520px at 0% 25%,rgba(0,180,255,.35),transparent 60%),radial-gradient(800px 600px at 50% 110%,rgba(120,0,255,.5),transparent 65%),linear-gradient(180deg,#2b0a4a,#160a33 55%,#0b0620);background-attachment:fixed}
+  header{background:transparent;backdrop-filter:none;justify-content:center;position:relative}
+  header .pill{position:absolute;inset-inline-end:14px;top:16px;background:rgba(0,0,0,.35)}
+  h1{font-size:30px;font-weight:900;letter-spacing:.5px}
+  h1 span{background:none;color:#fff}
+  .sub{color:#d8ccff}
+  .hero{background:transparent;border:0;padding:10px 6px 2px}
+  .card{background:rgba(20,10,45,.72);border-color:rgba(255,255,255,.14);backdrop-filter:blur(8px)}
+  .feedgrid{grid-template-columns:1fr;gap:10px}
+  .roomcard{display:flex;background:rgba(15,8,38,.78);border-color:rgba(255,255,255,.16);border-radius:16px}
+  .roomcard .thumb{flex:0 0 42%;aspect-ratio:16/10;font-size:38px}
+  .roomcard .body{flex:1;padding:12px;display:flex;flex-direction:column}
+  .roomcard h3{font-size:15px}
+  .roomcard .meta{margin:4px 0 8px}
+  .roomcard button{margin-top:auto;padding:10px;font-size:15px;border-radius:999px}
+  #fabCreate{position:fixed;bottom:104px;inset-inline-end:18px;width:62px;height:62px;border-radius:50%;background:#fff;color:#e01e63;font-size:34px;font-weight:400;line-height:1;z-index:7;box-shadow:0 10px 26px rgba(0,0,0,.5);padding:0}
+  nav{background:rgba(10,5,28,.92)}
+  nav #navCreate .ic{display:block;width:auto;height:auto;background:none;box-shadow:none;border:0;margin:0;font-size:21px}
+  #stage{margin-inline:-16px;border-radius:0}
+  #chatCard{background:rgba(8,6,18,.92)}
+  #chat{height:36dvh;gap:12px}
+  .msg{background:transparent;border-radius:0;padding:2px 4px;max-width:100%;align-self:stretch;display:flex;gap:10px;align-items:flex-start}
+  .msg.me{background:transparent}
+  .msg .av{flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:15px}
+  .msg .who{color:#fff;font-size:13px}
+  .msg .tx{color:#e8e4ff}
+  #pttBtn{width:66px;height:66px;border-radius:50%;background:#fff;border:0;color:transparent;font-size:0;padding:0;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+  #pttBtn::after{content:"🎙️";font-size:28px}
+  #pttBtn.talking{background:#ff3355}
+  .member{background:rgba(255,255,255,.06)}
+  .member .av{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
 </style>
 </head>
 <body>
@@ -389,6 +422,7 @@
   </section>
 </main>
 
+<button id="fabCreate" title="أنشئ غرفة">+</button>
 <nav>
   <button id="navHome" class="act"><span class="ic">🏠</span>الرئيسية</button>
   <button id="navFriends"><span class="ic">👥</span>أصدقاء</button>
@@ -448,6 +482,7 @@ $("navFriends").onclick = ()=>switchTab("friends");
 $("navVip").onclick = ()=>switchTab("vip");
 $("navProfile").onclick = ()=>switchTab("profile");
 $("heroCreateBtn").onclick = ()=>switchTab("create");
+$("fabCreate").onclick = ()=>switchTab("create");
 
 /* ---------- يوتيوب ---------- */
 function ytId(url){
@@ -561,22 +596,23 @@ setInterval(()=>{
 }, 5000);
 
 /* ---------- دردشة ---------- */
+function avatarEl(name){ const a=document.createElement("span"); a.className="av"; const n=(name||"ض").trim(); a.textContent=n.charAt(0).toUpperCase(); let h=0; for(const c of n) h=(h*31+c.charCodeAt(0))%360; a.style.background="hsl("+h+",70%,45%)"; return a; }
 function addMsg(m, key){
   if(key){ if(seenChat.has(key)) return; seenChat.add(key); }
   if(m.kind === "react"){ floatEmoji(m.text); if(m.by===clientId) return; }
   const d = document.createElement("div");
   d.className = "msg" + (m.by===clientId ? " me" : "");
   const who = document.createElement("div"); who.className="who"; who.textContent = (m.name || "ضيف") + (m.username ? " @" + m.username : "");
-  d.append(who);
+  const body=document.createElement("div"); body.append(who); d.append(avatarEl(m.name), body);
   if(m.kind === "voice" && typeof m.audio === "string" && m.audio.startsWith("data:audio/") && m.audio.length < 900000){
     const au = document.createElement("audio");
     au.controls = true; au.preload = "metadata"; au.src = m.audio;
     const cap = document.createElement("div"); cap.className="sub";
     cap.textContent = "🎤 بصمة صوتية" + (m.dur ? " · " + m.dur + " ثانية" : "");
-    d.append(cap, au);
+    body.append(cap, au);
   } else {
-    const tx = document.createElement("div"); tx.textContent = m.text;
-    d.append(tx);
+    const tx = document.createElement("div"); tx.className="tx"; tx.textContent = m.text;
+    body.append(tx);
   }
   $("chat").appendChild(d);
   $("chat").scrollTop = $("chat").scrollHeight;
@@ -832,7 +868,7 @@ function renderMembers(){
     const d=document.createElement("div"); d.className="member";
     const g=document.createElement("span"); g.className="grow";
     g.textContent = (m.id===leaderId?"👑 ":"") + m.name + (m.username?" @"+m.username:"") + (m.id===clientId?" (أنت)":"") + (m.id===ownerId && m.id!==leaderId?" · القائد الأصلي":"");
-    d.appendChild(g);
+    d.append(avatarEl(m.name), g);
     if(leaderId===clientId && m.id!==clientId && m.id!==ownerId){
       const b=document.createElement("button"); b.className="ghost"; b.textContent="طرد 🚫";
       b.onclick=()=>kickMember(m.id, m.name);
@@ -1718,7 +1754,7 @@ $("toolStickerBtn").onclick=()=>{ $("stickerRow").scrollIntoView({behavior:"smoo
 $("toolQueueBtn").onclick=()=>{ $("queueCard").scrollIntoView({behavior:"smooth"}); };
 
 /* تحديث تلقائي للخلاصة */
-setInterval(()=>{ if(curTab==="home" && !room) loadPublicRooms(); }, 20000);
+setInterval(()=>{ if(curTab==="home" && !room) loadPublicRooms(); $("fabCreate").classList.toggle("hidden", !!room); }, 20000);
 
 /* ---------- الاستقبال من قائمة «مشاركة» ورابط الدعوة ---------- */
 (function init(){
