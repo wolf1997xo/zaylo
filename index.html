@@ -564,7 +564,7 @@
   nav{display:none!important}
   body{padding-bottom:28px}
   #fabCreate{bottom:calc(26px + env(safe-area-inset-bottom,0px))!important}
-  #srcNext{bottom:calc(26px + env(safe-area-inset-bottom,0px))!important}
+  #srcNext{position:fixed!important;bottom:calc(26px + env(safe-area-inset-bottom,0px))!important}
   #heroBox{display:none!important}
   #publicCard>.bar{display:none!important}
   #drawerBtn{border:0;background:none}
@@ -623,7 +623,8 @@
   .roomcard .avrow .more{position:absolute;top:44px;right:12px;background:#e01e37;color:#fff;font-size:14px;font-weight:800;
     border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;margin:0}
   /* زر + الأبيض الكبير أسفل اليمين */
-  #fabCreate{left:auto!important;right:20px;width:84px;height:84px;font-size:48px;color:#111;background:#fff}
+  #fabCreate{position:fixed!important;left:auto!important;right:20px;width:84px;height:84px;font-size:48px;color:#111;background:#fff}
+  .msg.unsent{opacity:.55} .msg.unsent .tx::after{content:" ⚠️ لم تصل — اضغط للإعادة";color:#ffb3c1;font-size:12px} .msg.sending{opacity:.75}
   .emptyfeed{color:#e6dcff;font-size:16px;padding-top:56px}
 </style>
 </head>
@@ -1174,7 +1175,21 @@ function onPlayerState(e){
 
 /* ---------- Firebase عبر REST + بث مباشر SSE ---------- */
 const db = p => FIREBASE_DB.replace(/\/$/,"") + p + ".json";
-async function fbWrite(path, method, data){ if(!online) return; try{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),4000); await fetch(db(path),{method,body:data===undefined?undefined:JSON.stringify(data),signal:ctl.signal}); clearTimeout(to); }catch(_){} }
+async function fbWrite(path, method, data, ms){ if(!online) return false; try{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),ms||4000); const r=await fetch(db(path),{method,body:data===undefined?undefined:JSON.stringify(data),signal:ctl.signal}); clearTimeout(to); return r.ok; }catch(_){ return false; } }
+/* إرسال رسالة دردشة مع إعادة محاولة — لا تضيع بصمت على شبكة بطيئة */
+async function postChat(m, el){
+  if(!online){ if(el) el.classList.add("unsent"); return false; }
+  const roomAtSend = room;
+  for(let i=0;i<4;i++){
+    if(await fbWrite("/rooms/"+roomAtSend+"/chat","POST",m,9000)){ if(el){ el.classList.remove("unsent","sending"); } return true; }
+    await new Promise(r=>setTimeout(r, 700*(i+1)));
+  }
+  if(el){ el.classList.remove("sending"); el.classList.add("unsent");
+    el.title="لم تصل الرسالة — اضغط لإعادة الإرسال";
+    el.onclick=()=>{ el.classList.remove("unsent"); el.classList.add("sending"); postChat(m, el); }; }
+  toast("⚠️ رسالة لم تصل — اضغط عليها لإعادة الإرسال");
+  return false;
+}
 const fbPut=(path,data)=>fbWrite(path,"PUT",data);
 const fbPost=(path,data)=>fbWrite(path,"POST",data);
 const fbDelete=path=>fbWrite(path,"DELETE");
@@ -1228,14 +1243,16 @@ function applyState(st){
   if(!st.videoId) return;
   lastStateAt = st.at;
   applyingRemote = true;
-  const target = st.time + (st.playing ? Math.max(0,(Date.now()-st.at)/1000) : 0);
+  const stale = Date.now()-st.at > 90000; /* غرفة فارغة رجعت بالدعوة: نفس الفيديو والموضع، موقوفاً */
+  const target = stale ? (st.time||0) : st.time + (st.playing ? Math.max(0,(Date.now()-st.at)/1000) : 0);
   if(st.videoId !== currentVideo){
-    loadVideo(st.videoId, target, st.playing);
+    loadVideo(st.videoId, target, stale ? false : st.playing);
+    if(stale) toast("↩️ رجعت الغرفة مثل ما كانت — اضغط تشغيل للمتابعة");
     toast("🎬 " + (st.byName||"صديقك") + " شغّل فيديو");
   } else if(playerReady){
     const diff = Math.abs((player.getCurrentTime()||0) - target);
     if(diff > 2) player.seekTo(target, true);
-    if(st.playing) player.playVideo(); else player.pauseVideo();
+    if(st.playing && !stale) player.playVideo(); else player.pauseVideo();
   }
   setTimeout(()=>{ applyingRemote=false; }, 900);
 }
@@ -1255,7 +1272,8 @@ function avatarEl(name, av){ const a=document.createElement("span"); a.className
   if(av){ a.textContent=av; a.style.background="rgba(255,255,255,.14)"; return a; }
   a.textContent=n.charAt(0).toUpperCase(); let h=0; for(const c of n) h=(h*31+c.charCodeAt(0))%360; a.style.background="hsl("+h+",70%,45%)"; return a; }
 function addMsg(m, key){
-  if(key){ if(seenChat.has(key)) return; seenChat.add(key); }
+  if(key){ if(seenChat.has(key)) return null; seenChat.add(key); }
+  if(m.cid){ if(seenChat.has("cid:"+m.cid)) return null; seenChat.add("cid:"+m.cid); }
   if(m.kind === "react"){ floatEmoji(m.text); if(m.by===clientId) return; }
   const d = document.createElement("div");
   d.className = "msg" + (m.by===clientId ? " me" : "");
@@ -1290,6 +1308,7 @@ function addMsg(m, key){
   const nearBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 220;
   chatEl.appendChild(d);
   if(nearBottom || m.by===clientId) chatEl.scrollTop = chatEl.scrollHeight;
+  return d;
 }
 
 /* رسائل نظام داخل تدفق الدردشة مثل Rave */
@@ -1337,10 +1356,10 @@ function updateReplyChip(){
 }
 function sendChat(text, kind){
   if(!text.trim() || !room) return;
-  const m = {name:myName, username:myUsername, av:myAvatar, text:text.trim(), by:clientId, at:Date.now(), kind:kind||"msg"};
+  const m = {name:myName, username:myUsername, av:myAvatar, text:text.trim(), by:clientId, at:Date.now(), kind:kind||"msg", cid:clientId+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
   if(replyTo && (!kind || kind==="msg")){ m.reply=replyTo; replyTo=null; updateReplyChip(); }
-  addMsg(m);
-  fbPost("/rooms/"+room+"/chat", m);
+  const el=addMsg(m); if(el) el.classList.add("sending");
+  postChat(m, el);
 }
 function floatEmoji(e){
   const s=document.createElement("div"); s.className="react"; s.textContent=e;
@@ -1419,9 +1438,9 @@ function finishRec(){
   if(blob.size > 400000){ toast("البصمة كبيرة جداً للإرسال عبر الغرفة — سجّل أقصر"); return; }
   const rd = new FileReader();
   rd.onload = ()=>{
-    const m = {name:myName, username:myUsername, av:myAvatar, text:"🎤 بصمة صوتية", by:clientId, at:Date.now(), kind:"voice", audio:rd.result, dur};
-    addMsg(m);
-    fbPost("/rooms/"+room+"/chat", m);
+    const m = {name:myName, username:myUsername, av:myAvatar, text:"🎤 بصمة صوتية", by:clientId, at:Date.now(), kind:"voice", audio:rd.result, dur, cid:clientId+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
+    const el=addMsg(m); if(el) el.classList.add("sending");
+    postChat(m, el);
     toast(online ? "أُرسلت البصمة 🎤" : "سُجّلت البصمة هنا فقط — ربط Firebase يوصلها لأصدقائك");
   };
   rd.onerror = ()=>toast("تعذّرت قراءة التسجيل");
@@ -1582,8 +1601,9 @@ async function loadPublicRooms(){
     if(!feedRendered){
       let cached=null;
       try{ cached=JSON.parse(localStorage.getItem("sahra-feed-cache")||"null"); }catch(_){}
-      if(cached && cached.rooms && cached.rooms.length && Date.now()-(cached.at||0)<300000){
-        renderPublicRooms(cached.rooms); feedRendered=true;
+      const freshCached = cached && cached.rooms ? cached.rooms.filter(r=>r.count>0 && Date.now()-(r.updatedAt||0)<45000) : [];
+      if(freshCached.length){
+        renderPublicRooms(freshCached); feedRendered=true;
       } else if(online){ feedSkeleton(); }
     }
     let rooms = [];
@@ -1591,10 +1611,15 @@ async function loadPublicRooms(){
       const data = await fbGet("/publicRooms", 3500);
       if(data===null && feedRendered) return; /* فشل الشبكة: أبقِ المعروض */
       const now = Date.now();
-      if(data) rooms = Object.entries(data)
-        .filter(([,v])=>v && now-(v.updatedAt||0) < 120000)
+      if(data){
+        Object.entries(data).forEach(([code,v])=>{
+          if(!v || !(v.count>0) || now-(v.updatedAt||0) >= 45000) fbDelete("/publicRooms/"+code); /* تنظيف غرف ميتة */
+        });
+        rooms = Object.entries(data)
+        .filter(([,v])=>v && v.count>0 && now-(v.updatedAt||0) < 45000)
         .map(([code,v])=>({room:code, title:v.title||code, ownerName:v.ownerName||"", ownerUsername:v.ownerUsername||"", count:v.count||0, videoId:v.videoId||"", src:v.src||"", updatedAt:v.updatedAt}))
         .sort((a,b)=>b.updatedAt-a.updatedAt);
+      }
       try{ localStorage.setItem("sahra-feed-cache", JSON.stringify({at:Date.now(), rooms})); }catch(_){}
     } else {
       rooms = localPublicRooms().map(r=>({...r, count:0, local:true}));
@@ -1606,10 +1631,10 @@ $("refreshPublicBtn").onclick = loadPublicRooms;
 function updatePublicIndex(){
   if(roomType!=="public" || !room) return;
   saveLocalPublic();
-  if(online && leaderId===clientId){
+  if(online && members.length>0){
     const own = members.find(m=>m.id===ownerId) || {};
     fbPut("/publicRooms/"+room, {title:roomTitle||room, ownerName:own.name||myName,
-      ownerUsername:(own.hideUser ? "" : (own.username||"")), count:members.length||1, videoId:currentVideo||"", src:currentSource, updatedAt:Date.now()});
+      ownerUsername:(own.hideUser ? "" : (own.username||"")), count:members.length, videoId:currentVideo||"", src:currentSource, updatedAt:Date.now()});
   }
 }
 function computeLeader(){
@@ -2391,6 +2416,7 @@ async function join(){
         toast("👥 هذه غرفة أصدقاء فقط — صاحبها لم يضف يوزرك @"+myUsername+" لأصدقائه بعد"); room=""; hideRoomShell(); return;
       }
       if(chosenType!==roomType) toast("هذه غرفة "+roomTypeLabel(roomType));
+      else toast("↩️ رجعت الغرفة مثل ما كانت");
     } else {
       ownerId = clientId; roomType = chosenType; voiceMode = "all";
       const allowed = roomType==="friends" ? [...new Set([myUsername, ...myFriends().map(f=>f.username)])] : [];
@@ -2433,6 +2459,12 @@ async function join(){
       if(!data) return;
       Object.keys(data).sort().forEach(k=>addMsg(data[k], k));
     });
+    clearInterval(window.__chatPoll);
+    window.__chatPoll = setInterval(async ()=>{
+      if(!room || !online) return;
+      const data = await fbGet("/rooms/"+room+"/chat", 5000);
+      if(data) Object.keys(data).sort().forEach(k=>addMsg(data[k], k));
+    }, 6000);
     esMeta = listen("/rooms/"+room+"/meta", meta=>{
       if(meta && meta.ownerId){ ownerId=meta.ownerId; roomType=["public","friends"].includes(meta.type)?meta.type:"private"; roomTitle=meta.title||roomTitle; voiceMode=meta.voiceMode||"all";
         roomPrivacy=meta.privacy||roomType; playbackMode=meta.playbackMode||"vote";
@@ -2459,6 +2491,7 @@ async function join(){
     esPresence = listen("/rooms/"+room+"/presence", data=>{
       if(!data){ members=[{id:clientId,name:myName,username:myUsername,av:myAvatar,hideUser:hideMyUser,joinedAt,at:Date.now()}]; computeLeader(); return; }
       members = Object.entries(data).filter(([,p])=>p).map(([id,p])=>({id, name:p.name||"ضيف", username:p.username||"", av:p.av||"", hideUser:!!p.hideUser, joinedAt:p.joinedAt||p.at||0, at:p.at||0}));
+      if(roomType==="public" && !members.some(m=>Date.now()-m.at<20000)) fbDelete("/publicRooms/"+room);
       if(!members.some(m=>m.id===clientId)) members.push({id:clientId,name:myName,username:myUsername,av:myAvatar,hideUser:hideMyUser,joinedAt,at:Date.now()});
       computeLeader();
       if(firstPresence){ firstPresence=false; knownMembers=new Set(members.map(m=>m.id)); }
@@ -2476,6 +2509,12 @@ async function join(){
 }
 function leaveRoom(){
   const wasRoom = room, wasPublic = roomType==="public", alone = members.length<=1;
+  if(online && wasRoom){
+    /* حفظ حالة الغرفة كاملة: من يفتح الدعوة متأخراً يلقاها مثل ما كانت */
+    if(currentVideo && playerReady){ try{ fbPut("/rooms/"+wasRoom+"/state",{videoId:currentVideo,playing:false,time:player.getCurrentTime()||0,at:Date.now(),by:clientId,byName:myName}); }catch(_){} }
+    fbPut("/rooms/"+wasRoom+"/meta",{type:roomType,privacy:roomPrivacy,playbackMode,settings:roomSettings,title:roomTitle,ownerId,ownerName:(members.find(m=>m.id===ownerId)||{}).name||myName,voiceMode,updatedAt:Date.now()});
+  }
+  clearInterval(window.__chatPoll);
   [esState,esChat,esPresence,esMeta,esKicked,esSource,esQueue,esVoice].forEach(es=>{ if(es) es.close(); });
   esState=esChat=esPresence=esMeta=esKicked=esSource=esQueue=esVoice=null;
   pttStop();
@@ -2488,7 +2527,8 @@ function leaveRoom(){
   clearInterval(heartbeat);
   if(online && wasRoom){
     fbDelete("/rooms/"+wasRoom+"/presence/"+clientId);
-    if(wasPublic && alone) fbDelete("/publicRooms/"+wasRoom);
+    const othersFresh = members.filter(m=>m.id!==clientId && Date.now()-m.at<20000).length;
+    if(wasPublic && (alone || othersFresh===0)) fbDelete("/publicRooms/"+wasRoom);
   }
   $("stage").classList.remove("hasvideo"); room=""; currentVideo=""; members=[]; leaderId=""; kickedMap={}; voiceMode="all"; pushGlobalPresence();
   $("heroBox").classList.remove("hidden");
@@ -2851,9 +2891,16 @@ function renderAvatarPicker(){
   loadPublicRooms();
   const idle = window.requestIdleCallback ? cb=>requestIdleCallback(cb,{timeout:1500}) : cb=>setTimeout(cb,600);
   idle(()=>{ renderFriends(); renderFriendsLive(); pushGlobalPresence(); });
-  window.addEventListener("beforeunload", ()=>{
-    if(online && room) fetch(db("/rooms/"+room+"/presence/"+clientId), {method:"DELETE", keepalive:true}).catch(()=>{});
-  });
+  const unloadCleanup=()=>{
+    if(!online || !room) return;
+    try{ fetch(db("/rooms/"+room+"/presence/"+clientId), {method:"DELETE", keepalive:true}).catch(()=>{}); }catch(_){}
+    const othersFresh = members.filter(m=>m.id!==clientId && Date.now()-m.at<20000).length;
+    if(roomType==="public" && othersFresh===0){
+      try{ fetch(db("/publicRooms/"+room), {method:"DELETE", keepalive:true}).catch(()=>{}); }catch(_){}
+    }
+  };
+  window.addEventListener("beforeunload", unloadCleanup);
+  window.addEventListener("pagehide", unloadCleanup);
   if("serviceWorker" in navigator){
     let updReloading=false;
     const applyUpdate=()=>{
@@ -3015,8 +3062,8 @@ $("imgFile").addEventListener("change", ()=>{
     URL.revokeObjectURL(url);
     const data=c.toDataURL("image/jpeg",0.72);
     if(data.length>850000){ toast("الصورة كبيرة جداً للإرسال عبر الغرفة"); return; }
-    const m={name:myName, username:myUsername, av:myAvatar, text:"🖼️ صورة", by:clientId, at:Date.now(), kind:"image", audio:data};
-    addMsg(m); fbPost("/rooms/"+room+"/chat", m);
+    const m={name:myName, username:myUsername, av:myAvatar, text:"🖼️ صورة", by:clientId, at:Date.now(), kind:"image", audio:data, cid:clientId+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
+    const el=addMsg(m); if(el) el.classList.add("sending"); postChat(m, el);
   };
   img.src=url; $("imgFile").value="";
 });
