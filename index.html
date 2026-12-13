@@ -413,9 +413,87 @@
     .chatbar{gap:8px;padding-inline:10px}
   }
   @media (orientation:landscape) and (max-height:520px){#pttBtn{width:62px;height:62px;flex-basis:62px;margin-top:-24px}}
+
+  /* ===== zaylo-v18-layer: living bg + smooth flow ===== */
+  #bgFx{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(160deg,#1b0f3d,#2a1160 35%,#123a7a 65%,#3d1450)}
+  #bgFx .blob{position:absolute;width:75vmax;height:75vmax;border-radius:50%;filter:blur(60px);opacity:.55;will-change:transform}
+  #bgFx .b1{background:radial-gradient(circle,#7b2ff7,transparent 65%);top:-25vmax;inset-inline-start:-15vmax;animation:drift1 22s ease-in-out infinite alternate}
+  #bgFx .b2{background:radial-gradient(circle,#1e6fd9,transparent 65%);bottom:-30vmax;inset-inline-end:-18vmax;animation:drift2 26s ease-in-out infinite alternate}
+  #bgFx .b3{background:radial-gradient(circle,#ff7a2f,transparent 62%);bottom:-22vmax;inset-inline-start:-10vmax;opacity:.4;animation:drift1 30s ease-in-out infinite alternate-reverse}
+  @keyframes drift1{to{transform:translate(9vmax,6vmax) scale(1.15)}}
+  @keyframes drift2{to{transform:translate(-8vmax,-7vmax) scale(1.1)}}
+  #bgParticles{position:absolute;inset:0;width:100%;height:100%}
+  body.inroom #bgFx{display:none}
+  header,main.wrap,nav,#fabCreate,#srcNext{position:relative;z-index:1}
+  nav{position:fixed;z-index:5}
+  @media(prefers-reduced-motion:reduce){#bgFx .blob{animation:none}.roomcard,.sheet .inner,main.wrap{animation:none!important}}
+  main.wrap{scroll-behavior:smooth}
+  .anim-r{animation:slideR .32s cubic-bezier(.22,.9,.3,1)}
+  .anim-l{animation:slideL .32s cubic-bezier(.22,.9,.3,1)}
+  .anim-up{animation:fadeUp .34s cubic-bezier(.22,.9,.3,1)}
+  @keyframes slideR{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+  @keyframes slideL{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:none}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+  .sheet:not(.hidden){animation:fadeIn .25s ease}
+  .sheet:not(.hidden) .inner{animation:sheetUp .34s cubic-bezier(.22,.9,.3,1)}
+  .sheet.drawer:not(.hidden) .inner{animation:drawerIn .34s cubic-bezier(.22,.9,.3,1)}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes sheetUp{from{transform:translateY(56px);opacity:.4}to{transform:none;opacity:1}}
+  @keyframes drawerIn{from{transform:translateX(-60px);opacity:.4}to{transform:none;opacity:1}}
+  [dir=rtl] .sheet.drawer:not(.hidden) .inner{animation-name:drawerInR}
+  @keyframes drawerInR{from{transform:translateX(60px);opacity:.4}to{transform:none;opacity:1}}
+  body.inroom #tabHome{animation:roomIn .36s ease}
+  @keyframes roomIn{from{opacity:.3;filter:blur(8px)}to{opacity:1;filter:none}}
+  .roomcard{animation:cardIn .4s ease both}
+  @keyframes cardIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .dlg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+  .dlg .box{background:linear-gradient(180deg,#3c3c3c,#262626);border-radius:26px;padding:28px 34px;text-align:center;animation:dlgIn .28s cubic-bezier(.2,1.4,.4,1);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  @keyframes dlgIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+  .dlg h3{font-size:22px;margin-bottom:20px}
+  .dlg .round{width:64px;height:64px;border-radius:50%;font-size:28px;margin:0 12px;background:#fff;color:#222;display:inline-flex;align-items:center;justify-content:center}
+  .dlg .round.yes{background:linear-gradient(90deg,var(--acc),#ff7a45);color:#fff}
+  .setrow{display:flex;align-items:center;gap:12px;padding:15px 4px;border-bottom:1px solid rgba(255,255,255,.1);cursor:pointer;background:none;width:100%;text-align:start;color:var(--txt);border-radius:0}
+  .setrow .grow{flex:1}.setrow b{font-size:17px;display:block}
+  .setrow small{color:var(--mut);font-size:13px;display:block;margin-top:2px;line-height:1.6}
+  .setrow .val{color:#fff;font-weight:700;font-size:15px;white-space:nowrap}
+  .setrow .chev{color:var(--mut);font-size:20px}
+  .pilltabs{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:6;display:flex;background:rgba(20,14,40,.92);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:5px;gap:4px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .pilltabs button{background:none;color:var(--mut);border-radius:999px;padding:10px 18px;font-size:15px}
+  .pilltabs button.act{background:#fff;color:#1b1035}
+  .frow{display:flex;align-items:center;gap:12px;padding:11px 6px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .frow .grow{flex:1;min-width:0}.frow b{display:block;font-size:16px}
+  .frow .sub{font-size:13px;direction:ltr;text-align:right}
+  .frow button{padding:8px 15px;font-size:14px;border-radius:999px}
+  .ondot{width:11px;height:11px;border-radius:50%;background:#3ddc97;flex:0 0 auto;box-shadow:0 0 8px #3ddc97}
+  .bubrow{display:flex;gap:14px;overflow-x:auto;padding:8px 2px;scrollbar-width:none}
+  .bub{flex:0 0 auto;text-align:center;width:64px}
+  .bub .av{width:56px;height:56px;font-size:24px;margin:0 auto}
+  .bub span{display:block;font-size:12px;color:var(--mut);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .profvid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  .profvid .pv{background:rgba(15,8,38,.8);border-radius:16px;overflow:hidden;text-align:start;padding:0;color:#fff}
+  .profvid img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+  .profvid .t{padding:9px 11px;font-size:13px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .profvid .c{padding:0 11px 10px;font-size:12px;color:var(--mut)}
+  .donutwrap{display:flex;align-items:center;gap:18px;margin-top:10px}
+  .donut{width:132px;height:132px;border-radius:50%;flex:0 0 auto;position:relative}
+  .donut::after{content:"";position:absolute;inset:26px;border-radius:50%;background:#1d1433}
+  .legend{flex:1;font-size:14px;line-height:2}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:8px}
+  .socrow{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+  .socrow button{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff;display:flex;align-items:center;justify-content:center;padding:0}
+  .socrow .ic{width:25px;height:25px}
+  .selcircle{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.55);flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;background:none;padding:0}
+  .selcircle.on{background:linear-gradient(90deg,var(--acc),#ff7a45);border-color:transparent}
+  .mapwrap{position:relative;border-radius:18px;overflow:hidden;margin-top:10px}
+  .mapwrap iframe{width:100%;height:52dvh;border:0;display:block}
+  .mappin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);text-align:center;pointer-events:none}
+  .mappin .av{width:52px;height:52px;font-size:22px;border:3px solid #fff;margin:0 auto}
+  .mappin::after{content:"";display:block;width:0;height:0;margin:0 auto;border:9px solid transparent;border-top:13px solid #fff}
+
 </style>
 </head>
 <body>
+<div id="bgFx"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><canvas id="bgParticles"></canvas></div>
 <div id="splash"><div class="wm">zaylo</div></div>
 <div id="toast"></div>
 <header>
@@ -794,6 +872,28 @@
   <button id="navVip"><span class="ic">⭐</span>VIP</button>
   <button id="navProfile"><span class="ic">👤</span>حسابي</button>
 </nav>
+
+
+<div class="dlg hidden" id="leaveDlg"><div class="box">
+  <h3>تريد المغادرة؟</h3>
+  <button class="round" id="leaveNo" aria-label="لا">✕</button>
+  <button class="round yes" id="leaveYes" aria-label="نعم">✓</button>
+</div></div>
+<div class="sheet hidden" id="mapSheet"><div class="inner"><div class="grip"></div>
+  <b style="font-size:18px">القرب منك</b>
+  <p class="sub">المواقع التقريبية فقط — لا يُشارك موقعك الدقيق مع أحد.</p>
+  <div class="mapwrap"><iframe id="mapFrame" title="خريطة" loading="lazy"></iframe>
+  <div class="mappin" id="mapPin"></div></div>
+  <button class="ghost sheetclose" data-close="mapSheet">إغلاق</button>
+</div></div>
+<div class="sheet hidden" id="inviteSelSheet"><div class="inner"><div class="grip"></div>
+  <div style="display:flex;align-items:center;gap:10px"><b style="font-size:18px;flex:1">ادعُ أصدقاءك</b>
+  <button class="ghost" id="inviteAllBtn" style="padding:8px 16px;border-radius:999px">الكل</button></div>
+  <div id="inviteSelList"></div>
+  <p class="sub mt">الدعوة تُرسل عبر مشاركة جهازك أو النسخ — اختر الأصدقاء ثم أكّد.</p>
+  <button id="inviteSelGo" style="width:100%;margin-top:10px">إرسال الدعوة</button>
+  <button class="ghost sheetclose" data-close="inviteSelSheet">إغلاق</button>
+</div></div>
 
 <script>
 "use strict";
@@ -2828,6 +2928,325 @@ $("srcNext").onclick=()=>{ $("ytSearch").focus(); $("ytSearch").scrollIntoView({
 /* شاشة البداية */
 requestAnimationFrame(()=>requestAnimationFrame(()=>{ const sp=$("splash"); if(sp){ sp.classList.add("gone"); setTimeout(()=>sp.remove(), 300); } }));
 refreshTopAvatar();
+
+
+/* ===== zaylo-v18-layer: living bg, smooth flow, profile/friends/room extras ===== */
+(function(){
+  const ls=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(_){return d;}};
+  const lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}};
+  const esc=t=>String(t||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  /* --- 1) خلفية حية: جزيئات/خطوط ضوئية خفيفة --- */
+  const cv=$("bgParticles");
+  if(cv && !matchMedia("(prefers-reduced-motion: reduce)").matches){
+    const ctx=cv.getContext("2d"); let W=0,H=0,run=true;
+    const P=Array.from({length:26},()=>({x:Math.random(),y:Math.random(),s:.4+Math.random()*1.4,v:.00012+Math.random()*.00035,l:14+Math.random()*42,a:.12+Math.random()*.35}));
+    const size=()=>{W=cv.width=Math.min(innerWidth,900);H=cv.height=Math.min(innerHeight,1400);};
+    size(); addEventListener("resize",size);
+    document.addEventListener("visibilitychange",()=>{run=!document.hidden; if(run) requestAnimationFrame(tick);});
+    let last=0;
+    function tick(t){
+      if(!run) return;
+      if(t-last>33){ last=t; ctx.clearRect(0,0,W,H);
+        for(const p of P){ p.y-=p.v*33; p.x+=Math.sin(t/2400+p.l)*.00006; if(p.y<-.05){p.y=1.05;p.x=Math.random();}
+          const x=p.x*W,y=p.y*H; const g=ctx.createLinearGradient(x,y,x,y+p.l);
+          g.addColorStop(0,"rgba(255,255,255,0)"); g.addColorStop(1,"rgba(255,220,255,"+p.a+")");
+          ctx.strokeStyle=g; ctx.lineWidth=p.s; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y+p.l); ctx.stroke();
+          ctx.fillStyle="rgba(255,255,255,"+(p.a+.15)+")"; ctx.beginPath(); ctx.arc(x,y+p.l,p.s,0,7); ctx.fill(); } }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* --- عدّادات محلية صادقة --- */
+  if(!localStorage.getItem("sahra-joined-date")) localStorage.setItem("sahra-joined-date",String(Date.now()));
+  const sessStart=Date.now();
+  setInterval(()=>{ const cur=Math.round((Date.now()-sessStart)/1000);
+    if(cur>(+localStorage.getItem("sahra-longest-session")||0)) localStorage.setItem("sahra-longest-session",String(cur)); },30000);
+  const _loadVideo=loadVideo;
+  loadVideo=function(id,a,b){ if(id){ const c=ls("sahra-watch-counts",{}); c[id]=(c[id]||0)+1; lss("sahra-watch-counts",c); } return _loadVideo(id,a,b); };
+
+  /* --- الأخيرة / المحظورون --- */
+  const getRecent=()=>ls("sahra-recent-people",[]);
+  const getBlocked=()=>ls("sahra-blocked",[]);
+  function noteRecent(m){
+    if(!m.username || m.id===clientId) return;
+    const r=getRecent().filter(x=>x.username!==m.username);
+    r.unshift({username:m.username,name:m.name||"",av:m.av||"",at:Date.now()});
+    lss("sahra-recent-people",r.slice(0,40));
+  }
+  window.zayloBlock=function(u,name){
+    const b=getBlocked().filter(x=>x.username!==u); b.unshift({username:u,name:name||"",at:Date.now()});
+    lss("sahra-blocked",b.slice(0,100)); toast("حُظر @"+u+" — تلقاه في تبويب المحظورون");
+  };
+
+  /* --- 2) انتقالات الشاشات --- */
+  const ORDER={home:0,create:1,friends:2,vip:3,profile:4}; let prevTab="home";
+  const _switchTab=switchTab;
+  switchTab=function(name){
+    const from=prevTab; _switchTab(name); prevTab=name;
+    const view=$(TABS[name][0]); if(!view) return;
+    view.classList.remove("anim-r","anim-l","anim-up"); void view.offsetWidth;
+    view.classList.add(name==="profile"||name==="friends" ? "anim-up" : (ORDER[name]>=ORDER[from]?"anim-r":"anim-l"));
+    if(name==="profile") renderProfExtra();
+    if(name==="friends") renderFriendsScreen();
+  };
+
+  /* --- 4) شاشة الأصدقاء: بحث + تبويبات عائمة --- */
+  let frTab="friends";
+  const tf=$("tabFriends");
+  const frHead=document.createElement("div");
+  frHead.innerHTML='<div class="hsearch"><input id="frFilter" placeholder="بحث" maxlength="40"></div>'
+    +'<div id="frRecent" class="hidden"></div><div id="frBlocked" class="hidden"></div>'
+    +'<div class="pilltabs hidden" id="frPills">'
+    +'<button type="button" data-frtab="friends" class="act">الأصدقاء</button>'
+    +'<button type="button" data-frtab="recent">الأخيرة</button>'
+    +'<button type="button" data-frtab="blocked">المحظورون</button></div>';
+  tf.insertBefore(frHead, tf.firstChild);
+  function personRow(p,btns){
+    const d=document.createElement("div"); d.className="frow"; d.dataset.q=((p.name||"")+" @"+(p.username||"")).toLowerCase();
+    d.appendChild(avatarEl(p.name||p.username,p.av||""));
+    const g=document.createElement("span"); g.className="grow";
+    g.innerHTML="<b>"+esc(p.name||p.username)+"</b><span class=\"sub\">@"+esc(p.username)+"</span>";
+    d.appendChild(g);
+    const dot=document.createElement("span"); dot.className="ondot"; d.appendChild(dot);
+    btns.forEach(([label,fn,ghost])=>{ const b=document.createElement("button"); b.textContent=label; if(ghost)b.className="ghost"; b.onclick=fn; d.appendChild(b); });
+    return d;
+  }
+  function renderFriendsScreen(){
+    $("frPills").classList.toggle("hidden", curTab!=="friends");
+    document.querySelectorAll("#frPills button").forEach(b=>b.classList.toggle("act",b.dataset.frtab===frTab));
+    const fc=$("friendsCard"); if(fc) fc.classList.toggle("hidden", frTab!=="friends");
+    const rb=$("frRecent"), bb=$("frBlocked");
+    rb.classList.toggle("hidden", frTab!=="recent"); bb.classList.toggle("hidden", frTab!=="blocked");
+    if(frTab==="recent"){
+      rb.innerHTML=""; const r=getRecent().filter(x=>!myFriends().some(f=>f.username===x.username));
+      if(!r.length) rb.innerHTML='<p class="sub mt">لا أحد بعد — من تشاركهم غرفة يظهرون هنا.</p>';
+      r.forEach(p=>rb.appendChild(personRow(p,[["إضافة صديق",()=>{
+        const f=myFriends().filter(x=>x.username!==p.username); f.unshift({username:p.username,name:p.name||""});
+        saveFriends(f); renderFriends(); renderFriendsScreen(); toast("أُضيف @"+p.username+" لأصدقائك");
+      }],["حظر",()=>{ zayloBlock(p.username,p.name); renderFriendsScreen(); },true]])));
+    }
+    if(frTab==="blocked"){
+      bb.innerHTML=""; const bl=getBlocked();
+      if(!bl.length) bb.innerHTML='<p class="sub mt">لا محظورين.</p>';
+      bl.forEach(p=>bb.appendChild(personRow(p,[["رفع الحظر",()=>{
+        lss("sahra-blocked",getBlocked().filter(x=>x.username!==p.username)); renderFriendsScreen(); toast("رُفع الحظر عن @"+p.username);
+      },true]])));
+    }
+    applyFrFilter();
+  }
+  function applyFrFilter(){
+    const q=($("frFilter").value||"").trim().toLowerCase();
+    tf.querySelectorAll(".frow,.friend").forEach(r=>{
+      const t=(r.dataset.q||r.textContent||"").toLowerCase();
+      r.style.display=(!q||t.includes(q))?"":"none";
+    });
+  }
+  $("frFilter").addEventListener("input",applyFrFilter);
+  document.querySelectorAll("#frPills button").forEach(b=>b.onclick=()=>{ frTab=b.dataset.frtab; renderFriendsScreen(); });
+  setInterval(()=>{ const p=$("frPills"); if(p) p.classList.toggle("hidden", curTab!=="friends"||!!room); },700);
+
+  /* --- 3) بروفايل غني --- */
+  const extra=document.createElement("div"); extra.id="profExtra";
+  const pm=$("profMain"); if(pm) pm.appendChild(extra);
+  const SOC=[["instagram","M7 2.8h10A4.2 4.2 0 0 1 21.2 7v10A4.2 4.2 0 0 1 17 21.2H7A4.2 4.2 0 0 1 2.8 17V7A4.2 4.2 0 0 1 7 2.8zM12 8.2A3.8 3.8 0 1 0 12 15.8 3.8 3.8 0 0 0 12 8.2zM17.4 6.6h.01"],
+    ["x","M4 4l16 16M20 4L4 20"],
+    ["youtube","M3 7.5A3.5 3.5 0 0 1 6.5 4h11A3.5 3.5 0 0 1 21 7.5v9A3.5 3.5 0 0 1 17.5 20h-11A3.5 3.5 0 0 1 3 16.5zM10.2 9.3v5.4L15 12z"],
+    ["tiktok","M15 4v10.5a3.8 3.8 0 1 1-3.2-3.7M15 4c.4 2.4 2 4.2 4.6 4.6"],
+    ["link","M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 1 0-6.4-6.4l-1.5 1.5M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 1 0 6.4 6.4l1.5-1.5"]];
+  function fmtDur(sec){ sec=+sec||0; if(sec>=3600) return (sec/3600).toFixed(1)+" ساعة"; if(sec>=60) return Math.round(sec/60)+" دقيقة"; return sec+" ثانية"; }
+  function renderProfExtra(){
+    if(!extra) return;
+    const sec=+localStorage.getItem("sahra-time-sec")||0;
+    const joined=+localStorage.getItem("sahra-joined-date")||Date.now();
+    const hist=ls("sahra-history",[]), likes=ls("sahra-likes",[]), counts=ls("sahra-watch-counts",{});
+    const vids=[]; const seen=new Set();
+    [...likes,...hist].forEach(v=>{ if(v&&v.id&&!seen.has(v.id)){seen.add(v.id);vids.push(v);} });
+    const cats=[["موسيقى","#ff4d6d",/أغنية|اغنية|موسيقى|music|song|dj|كاريوكي|karaoke/i],
+      ["ترفيه","#ffb347",/فيلم|مسلسل|مباراة|ضحك|ترفيه|movie|film|funny/i],
+      ["تعليمي","#3ddc97",/شرح|تعليم|درس|معلومات|tutorial|learn/i],
+      ["أنيميشن","#7b2ff7",/أنمي|انمي|كرتون|anime|cartoon/i],
+      ["أشخاص ومدونات","#1e6fd9",/.*/]];
+    const tally=cats.map(()=>0);
+    vids.forEach(v=>{ const i=cats.findIndex(c=>c[2].test(v.title||"")); tally[i<0?4:i]++; });
+    const tot=Math.max(1,tally.reduce((a,b)=>a+b,0));
+    let acc=0; const segs=cats.map((c,i)=>{ const from=acc/tot*360; acc+=tally[i]; return c[1]+" "+from+"deg "+(acc/tot*360)+"deg"; }).join(",");
+    const social=ls("sahra-social-links",{});
+    extra.innerHTML=
+      '<div class="statgrid">'
+      +'<div class="statbox"><b>'+fmtDur(sec)+'</b>وقت في التطبيق</div>'
+      +'<div class="statbox"><b>'+myFriends().length+'</b>الأصدقاء</div>'
+      +'<div class="statbox"><b>'+(+localStorage.getItem("sahra-biggest-room")||0)+'</b>أكبر غرفة</div>'
+      +'<div class="statbox"><b>'+fmtDur(localStorage.getItem("sahra-longest-session"))+'</b>أطول جلسة</div>'
+      +'<div class="statbox"><b>'+new Date(joined).toLocaleDateString("ar-IQ")+'</b>تاريخ الانضمام</div>'
+      +'<div class="statbox"><b>'+(+localStorage.getItem("sahra-rooms-joined")||0)+'</b>غرف دخلتها</div></div>'
+      +'<div class="sectrow">الأصدقاء</div><div class="bubrow" id="profBubbles"></div>'
+      +'<div class="sectrow">فيديوهاتي</div><div class="profvid" id="profVids"></div>'
+      +'<div class="sectrow">الأنواع</div><div class="donutwrap"><div class="donut" style="background:conic-gradient('+segs+')"></div>'
+      +'<div class="legend">'+cats.map((c,i)=>'<div><i style="background:'+c[1]+'"></i>'+c[0]+' · '+Math.round(tally[i]/tot*100)+'%</div>').join("")+'</div></div>'
+      +'<div class="sectrow">روابطي</div><div class="socrow" id="profSocial"></div>'
+      +'<p class="sub mt">اضغط أيقونة لإضافة/تعديل رابطك — تُحفظ على جهازك.</p>';
+    const bub=$("profBubbles");
+    if(!myFriends().length) bub.innerHTML='<p class="sub">لا أصدقاء بعد — أضفهم من تبويب الأصدقاء.</p>';
+    myFriends().slice(0,12).forEach(fr=>{
+      const d=document.createElement("div"); d.className="bub";
+      d.appendChild(avatarEl(fr.name||fr.username,""));
+      const s=document.createElement("span"); s.textContent=fr.name||("@"+fr.username); d.appendChild(s);
+      bub.appendChild(d);
+    });
+    const pv=$("profVids");
+    if(!vids.length) pv.innerHTML='<p class="sub">شاهد فيديو أو اضغط ♡ وسيظهر هنا.</p>';
+    vids.slice(0,8).forEach(v=>{
+      const b=document.createElement("button"); b.type="button"; b.className="pv";
+      b.innerHTML='<img loading="lazy" decoding="async" alt="" src="https://i.ytimg.com/vi/'+esc(v.id)+'/mqdefault.jpg">'
+        +'<div class="t">'+esc(v.title||"فيديو")+'</div><div class="c">شاهدته '+(counts[v.id]||1)+' مرة</div>';
+      b.onclick=()=>startWithVideo(v.id, v.title||"غرفة مشاهدة");
+      pv.appendChild(b);
+    });
+    const sr=$("profSocial");
+    SOC.forEach(([key,path])=>{
+      const b=document.createElement("button"); b.type="button"; b.title=key;
+      b.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+      if(social[key]) b.style.borderColor="#ffb347";
+      b.onclick=()=>{
+        const cur=social[key]||"";
+        const v=prompt("رابط "+key+" (اتركه فارغاً للحذف):",cur);
+        if(v===null) return;
+        if(v.trim()) social[key]=v.trim(); else delete social[key];
+        lss("sahra-social-links",social); renderProfExtra();
+        if(v.trim()) toast("حُفظ رابط "+key);
+      };
+      sr.appendChild(b);
+    });
+  }
+  const _refreshProfile=window.refreshProfile;
+  if(_refreshProfile) window.refreshProfile=function(){ _refreshProfile(); if(curTab==="profile") renderProfExtra(); };
+
+  /* --- أعضاء: أخيرة + أكبر غرفة + أزرار إضافة/حظر --- */
+  const _renderMembers=renderMembers;
+  renderMembers=function(){
+    _renderMembers();
+    if(members.length>(+localStorage.getItem("sahra-biggest-room")||0))
+      localStorage.setItem("sahra-biggest-room",String(members.length));
+    members.forEach(noteRecent);
+    const rows=$("members").children;
+    members.forEach((m,i)=>{
+      const d=rows[i]; if(!d || m.id===clientId) return;
+      const g=d.querySelector(".grow");
+      if(g && !g.dataset.flagged){ g.dataset.flagged=1; g.textContent+=" 🇮🇶"; }
+      if(m.username && !myFriends().some(f=>f.username===m.username) && !d.querySelector(".addfr")){
+        const b=document.createElement("button"); b.className="ghost addfr"; b.textContent="إضافة";
+        b.onclick=()=>{ const f=myFriends().filter(x=>x.username!==m.username);
+          f.unshift({username:m.username,name:m.name||""}); saveFriends(f); renderFriends(); renderMembers();
+          toast("أُضيف @"+m.username+" لأصدقائك"); };
+        d.appendChild(b);
+      }
+      if(m.username && !d.querySelector(".blockfr")){
+        const b=document.createElement("button"); b.className="ghost blockfr"; b.textContent="حظر";
+        b.onclick=()=>zayloBlock(m.username,m.name);
+        d.appendChild(b);
+      }
+    });
+  };
+
+  /* --- 5) إعدادات بقائمة مثل الفيديو --- */
+  const MODE_L={vote:"التصويت",direct:"تشغيل مباشر",auto:"التشغيل التلقائي",leader:"اختيار المسؤول",admin:"اختيار المسؤول"};
+  const PRIV_L={public:"عام",nearby:"بالقرب منك",friends:"الأصدقاء فقط",private:"المدعوون فقط"};
+  const sheetInner=document.querySelector("#settingsSheet .inner");
+  const list=document.createElement("div"); list.id="setList";
+  list.innerHTML=
+    '<button type="button" class="setrow" id="setModeRow"><span class="grow"><b>التشغيل</b><small id="setModeDesc"></small></span><span class="val" id="setModeVal"></span><span class="chev">‹</span></button>'
+    +'<button type="button" class="setrow" id="setPrivRow"><span class="grow"><b>الخصوصية</b><small>من يقدر ينضم إلى هذه الغرفة؟</small></span><span class="val" id="setPrivVal"></span><span class="chev">‹</span></button>'
+    +'<button type="button" class="setrow" id="setVoiceRow"><span class="grow"><b>الدردشة الصوتية</b><small id="setVoiceDesc"></small></span><span class="val" id="setVoiceVal"></span><span class="chev">‹</span></button>';
+  const note=$("settingsLeaderNote");
+  note.after(list);
+  $("modeRow").style.display="none"; $("modeNote").style.display="none"; $("privRow2").style.display="none";
+  const _updateSettingsUI=updateSettingsUI;
+  updateSettingsUI=function(){
+    _updateSettingsUI();
+    $("setModeVal").textContent=MODE_L[playbackMode]||playbackMode;
+    $("setModeDesc").textContent=MODE_NOTES[playbackMode]||"";
+    $("setPrivVal").textContent=PRIV_L[roomPrivacy]||roomPrivacy;
+    $("setVoiceVal").textContent=voiceMode==="none"?"مقفل":voiceMode==="leader"?"القائد فقط":"تشغيل";
+    $("setVoiceDesc").textContent=$("voiceStateNote").textContent;
+  };
+  $("setModeRow").onclick=()=>{
+    const modes=["vote","direct","auto","leader"];
+    const next=modes[(modes.indexOf(playbackMode)+1)%modes.length];
+    const btn=document.querySelector('#modeRow button[data-mode="'+next+'"]'); if(btn) btn.click();
+    setTimeout(updateSettingsUI,350);
+  };
+  $("setPrivRow").onclick=()=>{
+    const ps=["public","nearby","friends","private"];
+    const next=ps[(ps.indexOf(roomPrivacy)+1)%ps.length];
+    const btn=document.querySelector('#privRow2 button[data-priv="'+next+'"]'); if(btn) btn.click();
+    setTimeout(updateSettingsUI,350);
+  };
+  $("setVoiceRow").onclick=()=>{ $("togVoice").click(); setTimeout(updateSettingsUI,350); };
+
+  /* --- مغادرة بتأكيد --- */
+  $("roomClose").onclick=()=>{ if(room) $("leaveDlg").classList.remove("hidden"); else leaveRoom(); };
+  $("leaveNo").onclick=()=>$("leaveDlg").classList.add("hidden");
+  $("leaveYes").onclick=()=>{ $("leaveDlg").classList.add("hidden"); leaveRoom(); };
+  $("leaveDlg").addEventListener("click",e=>{ if(e.target.id==="leaveDlg") e.target.classList.add("hidden"); });
+
+  /* --- كرة الأرض: خريطة --- */
+  function showMap(lat,lon){
+    const d=.09;
+    $("mapFrame").src="https://www.openstreetmap.org/export/embed.html?bbox="
+      +(lon-d)+","+(lat-d*.7)+","+(lon+d)+","+(lat+d*.7)+"&layer=mapnik&marker="+lat+","+lon;
+    const pin=$("mapPin"); pin.innerHTML=""; pin.appendChild(avatarEl(myName||"أنا",myAvatar));
+    $("mapSheet").classList.remove("hidden");
+  }
+  $("chatGlobeBtn").onclick=()=>{
+    const samarra=[34.198,43.904];
+    if(navigator.geolocation){
+      let done=false;
+      const to=setTimeout(()=>{ if(!done){done=true;showMap(samarra[0],samarra[1]);} },2500);
+      navigator.geolocation.getCurrentPosition(
+        pos=>{ if(done)return; done=true; clearTimeout(to);
+          showMap(Math.round(pos.coords.latitude*100)/100, Math.round(pos.coords.longitude*100)/100); },
+        ()=>{ if(done)return; done=true; clearTimeout(to); showMap(samarra[0],samarra[1]); },
+        {timeout:2400,maximumAge:600000});
+    } else showMap(samarra[0],samarra[1]);
+  };
+
+  /* --- إضافة شخص: اختيار أصدقاء للدعوة --- */
+  const sel=new Set();
+  function renderInviteSel(){
+    const box=$("inviteSelList"); box.innerHTML=""; sel.clear();
+    const f=myFriends();
+    if(!f.length) box.innerHTML='<p class="sub mt">لا أصدقاء مضافون بعد — أكّد للإرسال عبر مشاركة جهازك مباشرة.</p>';
+    f.forEach(fr=>{
+      const d=document.createElement("div"); d.className="frow";
+      d.appendChild(avatarEl(fr.name||fr.username,""));
+      const g=document.createElement("span"); g.className="grow";
+      g.innerHTML="<b>"+esc(fr.name||fr.username)+"</b><span class=\"sub\">@"+esc(fr.username)+"</span>";
+      const c=document.createElement("button"); c.type="button"; c.className="selcircle"; c.dataset.u=fr.username;
+      c.onclick=()=>{ if(sel.has(fr.username)){sel.delete(fr.username);c.classList.remove("on");c.textContent="";}
+        else{sel.add(fr.username);c.classList.add("on");c.textContent="✓";} };
+      d.append(g,c); box.appendChild(d);
+    });
+  }
+  $("addFriendBtn").onclick=()=>{ renderInviteSel(); $("inviteSelSheet").classList.remove("hidden"); };
+  $("inviteAllBtn").onclick=()=>{
+    document.querySelectorAll("#inviteSelList .selcircle").forEach(c=>{
+      sel.add(c.dataset.u); c.classList.add("on"); c.textContent="✓"; });
+  };
+  $("inviteSelGo").onclick=()=>{
+    const who=[...sel].map(u=>"@"+u).join(" ");
+    $("inviteSelSheet").classList.add("hidden");
+    shareOrCopy("Zaylo 🍿",(who?who+" ":"")+"تعالوا شاهدوا معي في «Zaylo» 🍿"
+      +(roomTitle?" «"+roomTitle+"»":"")+" — ادخلوا بنقرة:", inviteLink());
+  };
+  document.querySelectorAll("[data-close]").forEach(b=>{
+    if(b.dataset.close==="mapSheet"||b.dataset.close==="inviteSelSheet")
+      b.onclick=()=>$(b.dataset.close).classList.add("hidden");
+  });
+  ["mapSheet","inviteSelSheet"].forEach(id=>$(id).addEventListener("click",e=>{
+    if(e.target.id===id) e.target.classList.add("hidden"); }));
+})();
 
 </script>
 </body>
