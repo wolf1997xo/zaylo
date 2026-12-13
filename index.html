@@ -47,7 +47,7 @@
   .plan.hot{border-color:var(--acc2)}
   .plan h3{font-size:18px}.price{font-size:24px;font-weight:800;margin:6px 0}
   .plan ul{color:var(--mut);font-size:14px;line-height:1.9;padding-inline-start:18px}
-  #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-80px);background:#23233c;border:1px solid var(--line);color:var(--txt);padding:11px 18px;border-radius:999px;font-size:14px;transition:.3s;z-index:9;max-width:92vw;text-align:center}
+  #toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%) translateY(-80px);background:#23233c;border:1px solid var(--line);color:var(--txt);padding:11px 18px;border-radius:999px;font-size:14px;transition:.3s;z-index:120;max-width:92vw;text-align:center}
   #toast.show{transform:translateX(-50%) translateY(0)}
   .react{position:fixed;bottom:90px;font-size:34px;animation:up 2.2s ease-out forwards;pointer-events:none;z-index:8}
   @keyframes up{to{transform:translateY(-46vh) rotate(14deg);opacity:0}}
@@ -288,6 +288,13 @@
   body.inroom #stage{margin:0;border-radius:0;background:#101010;min-height:min(56.25vw,34dvh);display:flex;align-items:center;justify-content:center}
   body.inroom #playerBox,body.inroom .mediabox{width:min(100%,calc(34dvh*16/9));margin-inline:auto}
   body.inroom #chatCard{position:relative;z-index:1;flex:1 1 auto;min-height:0;margin:0;border-radius:0;padding:0;background:transparent;display:flex;flex-direction:column}
+  #stagePh{display:none;width:100%;aspect-ratio:16/9;max-height:34dvh;background:linear-gradient(135deg,#241243,#0d2b3a 60%,#3a1c10);align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-size:15px}
+  body.inroom #stagePh{display:flex}
+  body.inroom #stage.hasvideo #stagePh{display:none}
+  .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:zspin .8s linear infinite}
+  @keyframes zspin{to{transform:rotate(360deg)}}
+  .skel{height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.22),rgba(255,255,255,.10));background-size:200% 100%;animation:zskel 1.2s infinite;margin:8px 0}
+  @keyframes zskel{to{background-position:-200% 0}}
   body.inroom #chat{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;padding:14px 14px 10px;gap:16px;scroll-behavior:smooth}
   /* رسائل مثل Rave: أفاتار جانبي + اسم مائل + نص بنفس السطر، بدون فقاعات */
   #chat .msg{background:none;border-radius:0;padding:0;max-width:100%;align-self:stretch;display:flex;gap:11px;align-items:flex-start;direction:ltr;text-align:left;cursor:pointer}
@@ -590,6 +597,7 @@
     </div>
 
     <div id="stage" class="mt">
+      <div id="stagePh"><div class="spin"></div><div>جارٍ دخول الغرفة…</div></div>
       <div id="playerBox"><div id="player"></div></div>
       <div id="webBox" class="mediabox"><iframe id="webFrame" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
       <div id="screenBox" class="mediabox"><video id="screenVideo" autoplay playsinline></video></div>
@@ -879,7 +887,7 @@ function loadVideo(id, startAt, autoplay){
   if(nr && room){ $("chat").appendChild(nr); $("chat").scrollTop=$("chat").scrollHeight; }
   const lb=$("likeBtn"); if(lb) lb.classList.toggle("liked", isLiked(id));
   if(room && roomType==="public") updatePublicIndex();
-  $("playerBox").style.display = "block";
+  $("stage").classList.add("hasvideo"); $("playerBox").style.display = "block"; if(id) $("playerBox").style.background="center/cover url(https://i.ytimg.com/vi/"+id+"/mqdefault.jpg)";
   if(!playerReady){ pendingVideo=id; pendingTime=startAt||0; pendingPlay=!!autoplay; return; }
   if(autoplay) player.loadVideoById({videoId:id, startSeconds:startAt||0});
   else player.cueVideoById({videoId:id, startSeconds:startAt||0});
@@ -893,9 +901,10 @@ function onPlayerState(e){
 
 /* ---------- Firebase عبر REST + بث مباشر SSE ---------- */
 const db = p => FIREBASE_DB.replace(/\/$/,"") + p + ".json";
-async function fbPut(path, data){ if(!online) return; try{ await fetch(db(path),{method:"PUT",body:JSON.stringify(data)}); }catch(_){} }
-async function fbPost(path, data){ if(!online) return; try{ await fetch(db(path),{method:"POST",body:JSON.stringify(data)}); }catch(_){} }
-async function fbDelete(path){ if(!online) return; try{ await fetch(db(path),{method:"DELETE"}); }catch(_){} }
+async function fbWrite(path, method, data){ if(!online) return; try{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),4000); await fetch(db(path),{method,body:data===undefined?undefined:JSON.stringify(data),signal:ctl.signal}); clearTimeout(to); }catch(_){} }
+const fbPut=(path,data)=>fbWrite(path,"PUT",data);
+const fbPost=(path,data)=>fbWrite(path,"POST",data);
+const fbDelete=path=>fbWrite(path,"DELETE");
 async function fbGet(path, ms){ if(!online) return null; try{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(), ms||6000); const r=await fetch(db(path),{signal:ctl.signal}); clearTimeout(to); return await r.json(); }catch(_){ return null; } }
 function listen(path, cb){
   if(!online) return null;
@@ -1401,13 +1410,15 @@ async function claimUsername(u){
     return true;
   }
   try{
-    const r = await fetch(db("/usernames/"+u), {headers:{"X-Firebase-ETag":"true"}});
+    const ctl1=new AbortController(); const to1=setTimeout(()=>ctl1.abort(),3500); const r = await fetch(db("/usernames/"+u), {headers:{"X-Firebase-ETag":"true"},signal:ctl1.signal}); clearTimeout(to1);
     const etag = r.headers.get("ETag");
     const cur = await r.json();
     if(cur && cur.ownerId && cur.ownerId!==clientId) return false;
-    const w = await fetch(db("/usernames/"+u), {method:"PUT",
+    const ctl2=new AbortController(); const to2=setTimeout(()=>ctl2.abort(),3500);
+    const w = await fetch(db("/usernames/"+u), {method:"PUT", signal:ctl2.signal,
       headers: etag ? {"If-Match":etag} : {},
       body: JSON.stringify({ownerId:clientId, name:myName, hide:hideMyUser, bio:($("bio").value||"").trim().slice(0,80), av:myAvatar, at:Date.now()})});
+    clearTimeout(to2);
     if(w.status===412) return false; /* سبقك غيرك بلحظة */
     if(!w.ok) return false;
     const check = await fbGet("/usernames/"+u); /* إعادة فحص */
@@ -1432,16 +1443,16 @@ async function ensureUsername(){
   let u = $("username").value.trim().toLowerCase().replace(/^@/,"");
   hideMyUser = $("hideUser").checked;
   if(!u){ /* دخول سريع: يوزر تلقائي يُحفظ، وتقدر تغيّره من «حسابي» */
-    for(let i=0;i<6 && !u;i++){
-      const cand = "z" + Math.random().toString(36).slice(2,7).replace(/[^a-z0-9]/g,"x");
-      if(validUsername(cand) && !(await usernameOwner(cand))) u = cand;
-    }
+    u = "z" + Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,"x");
     if(!u){ toast("تعذّر إنشاء يوزر تلقائي — اختر يوزرك من «حسابي»"); switchTab("profile"); return false; }
     $("username").value = u;
   }
   if(!validUsername(u)){
     toast("اليوزر: حرفان إلى 20، يبدأ بحرف إنجليزي، ثم أحرف/أرقام/نقطة/شرطة سفلية — وبعض الأسماء محجوزة");
     return false;
+  }
+  if(localStorage.getItem("sahra-username")===u && localStorage.getItem("sahra-user-claimed")==="1"){
+    myUsername=u; localStorage.setItem("sahra-hide-user", hideMyUser ? "1" : "0"); $("userSugg").innerHTML=""; return true;
   }
   const ok = await claimUsername(u);
   if(!ok){
@@ -1456,6 +1467,7 @@ async function ensureUsername(){
       if(reg[prev]===clientId){ delete reg[prev]; localStorage.setItem("sahra-usernames-local",JSON.stringify(reg)); } }catch(_){} }
   }
   myUsername = u;
+  localStorage.setItem("sahra-user-claimed","1");
   localStorage.setItem("sahra-username", u);
   localStorage.setItem("sahra-hide-user", hideMyUser ? "1" : "0");
   $("userSugg").innerHTML="";
@@ -2022,18 +2034,36 @@ function startVoiceListener(){
 /* ---------- دخول الغرفة ---------- */
 $("newRoomBtn").onclick = ()=>{ $("room").value = "zaylo-" + Math.random().toString(36).slice(2,7); };
 $("joinBtn").onclick = join;
+function showRoomShell(){
+  $("heroBox").classList.add("hidden"); $("publicCard").classList.add("hidden");
+  switchTab("home");
+  $("roomCard").classList.remove("hidden"); $("chatCard").classList.remove("hidden");
+  document.body.classList.add("inroom"); $("fabCreate").classList.add("hidden");
+  $("stage").classList.remove("hasvideo");
+  const ph=$("stagePh"); if(ph) ph.querySelector("div:last-child").textContent="جارٍ دخول الغرفة…";
+  if(!$("chatSkel")){ const sk=document.createElement("div"); sk.id="chatSkel";
+    sk.innerHTML='<div class="skel" style="width:55%"></div><div class="skel" style="width:75%"></div><div class="skel" style="width:45%"></div>';
+    $("chat").prepend(sk); }
+}
+function hideRoomShell(){
+  const sk=$("chatSkel"); if(sk) sk.remove();
+  $("roomCard").classList.add("hidden"); $("chatCard").classList.add("hidden");
+  document.body.classList.remove("inroom"); $("fabCreate").classList.remove("hidden");
+  $("heroBox").classList.remove("hidden"); $("publicCard").classList.remove("hidden");
+}
 async function join(){
   myName = $("name").value.trim() || "ضيف";
   room = $("room").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
   if(!room){ toast("اكتب رمز الغرفة أولاً"); return; }
-  if(!(await ensureUsername())){ room=""; return; }
+  showRoomShell(); /* واجهة فورية قبل أي شبكة */
+  if(!(await ensureUsername())){ room=""; hideRoomShell(); return; }
   roomTitle = $("roomTitle").value.trim();
   forcedOut = false; joinedAt = Date.now(); kickedMap = {};
   if(online){
-    const [meta, kicked] = await Promise.all([fbGet("/rooms/"+room+"/meta"), fbGet("/rooms/"+room+"/kicked")]);
+    const [meta, kicked] = await Promise.all([fbGet("/rooms/"+room+"/meta",3500), fbGet("/rooms/"+room+"/kicked",3500)]);
     kickedMap = kicked || {};
     if(kickedMap[clientId] && !(meta && meta.ownerId===clientId)){
-      toast("🚫 أنت مطرود من هذه الغرفة — اطلب من القائد رفع الطرد"); room=""; return;
+      toast("🚫 أنت مطرود من هذه الغرفة — اطلب من القائد رفع الطرد"); room=""; hideRoomShell(); return;
     }
     if(meta && meta.ownerId){
       ownerId = meta.ownerId; roomType = ["public","friends"].includes(meta.type) ? meta.type : "private";
@@ -2041,14 +2071,14 @@ async function join(){
       roomPrivacy = meta.privacy || roomType; playbackMode = meta.playbackMode || "vote";
       if(meta.settings) roomSettings = {...roomSettings, ...meta.settings};
       if(roomType==="friends" && ownerId!==clientId && !(meta.allowed||[]).includes(myUsername)){
-        toast("👥 هذه غرفة أصدقاء فقط — صاحبها لم يضف يوزرك @"+myUsername+" لأصدقائه بعد"); room=""; return;
+        toast("👥 هذه غرفة أصدقاء فقط — صاحبها لم يضف يوزرك @"+myUsername+" لأصدقائه بعد"); room=""; hideRoomShell(); return;
       }
       if(chosenType!==roomType) toast("هذه غرفة "+roomTypeLabel(roomType));
     } else {
       ownerId = clientId; roomType = chosenType; voiceMode = "all";
       const allowed = roomType==="friends" ? [...new Set([myUsername, ...myFriends().map(f=>f.username)])] : [];
       roomPrivacy = roomType; playbackMode = "vote";
-      await fbPut("/rooms/"+room+"/meta", {type:roomType, privacy:roomPrivacy, playbackMode, settings:roomSettings, title:roomTitle, ownerId, ownerName:myName, allowed, voiceMode, createdAt:Date.now()});
+      fbPut("/rooms/"+room+"/meta", {type:roomType, privacy:roomPrivacy, playbackMode, settings:roomSettings, title:roomTitle, ownerId, ownerName:myName, allowed, voiceMode, createdAt:Date.now()});
       toast("أُنشئت غرفة "+roomTypeLabel(roomType)+" وأنت قائدها 👑"+(roomType==="friends"?" — يدخلها أصدقاؤك المضافون عندك فقط":""));
     }
   } else {
@@ -2060,13 +2090,7 @@ async function join(){
   localStorage.setItem("sahra-bio", ($("bio").value||"").trim());
   localStorage.setItem("sahra-rooms-joined", String((+localStorage.getItem("sahra-rooms-joined")||0)+1));
   renderProfileStats(); pushGlobalPresence();
-  $("heroBox").classList.add("hidden");
-  $("publicCard").classList.add("hidden");
-  switchTab("home");
-  $("roomCard").classList.remove("hidden");
-  $("chatCard").classList.remove("hidden");
-  document.body.classList.add("inroom");
-  $("fabCreate").classList.add("hidden");
+  { const sk=$("chatSkel"); if(sk) sk.remove(); }
   $("chat").appendChild(document.querySelector(".nowrow"));
   knownMembers = new Set([clientId]); firstPresence = true; adminNoticeShown = false;
   sysJoin({id:clientId, name:myName, username:myUsername, av:myAvatar});
@@ -2147,7 +2171,7 @@ function leaveRoom(){
     fbDelete("/rooms/"+wasRoom+"/presence/"+clientId);
     if(wasPublic && alone) fbDelete("/publicRooms/"+wasRoom);
   }
-  room=""; currentVideo=""; members=[]; leaderId=""; kickedMap={}; voiceMode="all"; pushGlobalPresence();
+  $("stage").classList.remove("hasvideo"); room=""; currentVideo=""; members=[]; leaderId=""; kickedMap={}; voiceMode="all"; pushGlobalPresence();
   $("heroBox").classList.remove("hidden");
   $("publicCard").classList.remove("hidden");
   switchTab("home");
