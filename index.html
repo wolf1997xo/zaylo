@@ -1260,6 +1260,17 @@
    اضبط القواعد قبل أي نشر حقيقي).
    ============================================================ */
 const FIREBASE_DB = "https://zaylo-7ab80-default-rtdb.europe-west1.firebasedatabase.app";
+/* ربط حساب Google: الصق apiKey و appId من Firebase Console ← Project settings ← Your apps ← Web app.
+   بدونهما يبقى التطبيق ضيفاً كاملاً ويعرض زر الربط خطوات الإعداد. */
+const FIREBASE_CONFIG = {apiKey:"AIzaSyBeqzGAnRjE0_lfRERFrO78Z6bVfPsu4Sg", authDomain:"zaylo-7ab80.firebaseapp.com",
+  databaseURL:FIREBASE_DB, projectId:"zaylo-7ab80", storageBucket:"zaylo-7ab80.firebasestorage.app",
+  messagingSenderId:"591801988095", appId:"1:591801988095:web:faf928b4d531010eacadca"};
+let googleUser=null, googleUid="", googlePhoto="", authToken="";
+try{ const g=JSON.parse(localStorage.getItem("sahra-google")||"null");
+  if(g && g.uid){ googleUid=g.uid; googlePhoto=g.photo||""; } }catch(_){}
+function ownerKey(){ return googleUid || clientId; } /* حجز اليوزر: uid إن رُبط الحساب */
+function myAv(){ return myAvatar || googlePhoto || ""; }
+window.__zayloKey = base => googleUid ? base+":"+googleUid : base; /* قوائم محلية مربوطة بالحساب */
 
 const $ = id => document.getElementById(id);
 const online = !FIREBASE_DB.includes("YOUR-PROJECT");
@@ -1391,8 +1402,13 @@ function onPlayerState(e){
 }
 
 /* ---------- Firebase عبر REST + بث مباشر SSE ---------- */
-const db = p => FIREBASE_DB.replace(/\/$/,"") + p + ".json";
-async function fbWrite(path, method, data, ms){ if(!online) return false; try{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),ms||4000); const r=await fetch(db(path),{method,body:data===undefined?undefined:JSON.stringify(data),signal:ctl.signal}); clearTimeout(to); return r.ok; }catch(_){ return false; } }
+const db = p => FIREBASE_DB.replace(/\/$/,"") + p + ".json" + (authToken ? "?auth="+encodeURIComponent(authToken) : "");
+async function fbWrite(path, method, data, ms){ if(!online) return false;
+  const attempt=async()=>{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),ms||4000);
+    const r=await fetch(db(path),{method,body:data===undefined?undefined:JSON.stringify(data),signal:ctl.signal}); clearTimeout(to); return r; };
+  try{ let r=await attempt();
+    if(r.status===401 && authToken){ authToken=""; r=await attempt(); } /* توكن منتهٍ: القواعد مفتوحة بعد، لا نكسر شيئاً */
+    return r.ok; }catch(_){ return false; } }
 /* إرسال رسالة دردشة مع إعادة محاولة — لا تضيع بصمت على شبكة بطيئة */
 async function postChat(m, el){
   if(!online){ if(el) el.classList.add("unsent"); return false; }
@@ -1410,7 +1426,12 @@ async function postChat(m, el){
 const fbPut=(path,data)=>fbWrite(path,"PUT",data);
 const fbPost=(path,data)=>fbWrite(path,"POST",data);
 const fbDelete=path=>fbWrite(path,"DELETE");
-async function fbGet(path, ms){ if(!online) return null; try{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(), ms||6000); const r=await fetch(db(path),{signal:ctl.signal}); clearTimeout(to); return await r.json(); }catch(_){ return null; } }
+async function fbGet(path, ms){ if(!online) return null;
+  const attempt=async()=>{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(), ms||6000);
+    const r=await fetch(db(path),{signal:ctl.signal}); clearTimeout(to); return r; };
+  try{ let r=await attempt();
+    if(r.status===401 && authToken){ authToken=""; r=await attempt(); }
+    return await r.json(); }catch(_){ return null; } }
 function listen(path, cb){
   if(!online) return null;
   const es = new EventSource(db(path));
@@ -1427,6 +1448,7 @@ function listen(path, cb){
   const handler = ev => { try{ const d=JSON.parse(ev.data); data = merge(data, d.path, d.data); cb(data); }catch(_){} };
   es.addEventListener("put", handler);
   es.addEventListener("patch", handler);
+  es.onerror=()=>{ if(authToken){ authToken=""; try{es.close();}catch(_){} listen(path, cb); } };
   return es;
 }
 
@@ -1487,6 +1509,8 @@ setInterval(()=>{
 
 /* ---------- دردشة ---------- */
 function avatarEl(name, av){ const a=document.createElement("span"); a.className="av"; const n=(name||"ض").trim();
+  if(av && /^https?:\/\//.test(av)){ const im=document.createElement("img"); im.src=av; im.alt=""; im.referrerPolicy="no-referrer";
+    im.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%"; a.appendChild(im); return a; }
   if(av){ a.textContent=av; a.style.background="rgba(255,255,255,.14)"; return a; }
   a.textContent=n.charAt(0).toUpperCase(); let h=0; for(const c of n) h=(h*31+c.charCodeAt(0))%360; a.style.background="hsl("+h+",70%,45%)"; return a; }
 function addMsg(m, key){
@@ -1587,7 +1611,7 @@ function updateReplyChip(){
 function sendChat(text, kind){
   if(!text.trim() || !room) return;
   if(isChatMuted(clientId)){ toast("💬🔇 القائد كتم دردشتك في هذه الغرفة"); return; }
-  const m = {name:myName, username:myUsername, av:myAvatar, text:text.trim(), by:clientId, at:Date.now(), kind:kind||"msg", cid:clientId+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
+  const m = {name:myName, username:myUsername, av:myAv(), text:text.trim(), by:clientId, at:Date.now(), kind:kind||"msg", cid:clientId+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
   if(replyTo && (!kind || kind==="msg")){ m.reply=replyTo; replyTo=null; updateReplyChip(); }
   const el=addMsg(m); if(el) el.classList.add("sending");
   postChat(m, el);
@@ -1669,7 +1693,7 @@ function finishRec(){
   if(blob.size > 400000){ toast("البصمة كبيرة جداً للإرسال عبر الغرفة — سجّل أقصر"); return; }
   const rd = new FileReader();
   rd.onload = ()=>{
-    const m = {name:myName, username:myUsername, av:myAvatar, text:"🎤 بصمة صوتية", by:clientId, at:Date.now(), kind:"voice", audio:rd.result, dur, cid:clientId+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
+    const m = {name:myName, username:myUsername, av:myAv(), text:"🎤 بصمة صوتية", by:clientId, at:Date.now(), kind:"voice", audio:rd.result, dur, cid:clientId+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
     const el=addMsg(m); if(el) el.classList.add("sending");
     postChat(m, el);
     toast(online ? "أُرسلت البصمة 🎤" : "سُجّلت البصمة هنا فقط — ربط Firebase يوصلها لأصدقائك");
@@ -2017,24 +2041,24 @@ async function claimUsername(u){
   /* حجز مشروط: قراءة مع ETag ثم كتابة If-Match — إن سبقك أحد يفشل الحجز بدل أن يسرقه */
   if(!online){
     const reg = JSON.parse(localStorage.getItem("sahra-usernames-local")||"{}");
-    if(reg[u] && reg[u]!==clientId) return "taken";
-    reg[u]=clientId; localStorage.setItem("sahra-usernames-local", JSON.stringify(reg));
+    if(reg[u] && reg[u]!==ownerKey() && reg[u]!==clientId) return "taken";
+    reg[u]=ownerKey(); localStorage.setItem("sahra-usernames-local", JSON.stringify(reg));
     return true;
   }
   try{
     const ctl1=new AbortController(); const to1=setTimeout(()=>ctl1.abort(),3500); const r = await fetch(db("/usernames/"+u), {headers:{"X-Firebase-ETag":"true"},signal:ctl1.signal}); clearTimeout(to1);
     const etag = r.headers.get("ETag");
     const cur = await r.json();
-    if(cur && cur.ownerId && cur.ownerId!==clientId) return "taken";
+    if(cur && cur.ownerId && cur.ownerId!==ownerKey() && cur.ownerId!==clientId) return "taken";
     const ctl2=new AbortController(); const to2=setTimeout(()=>ctl2.abort(),3500);
     const w = await fetch(db("/usernames/"+u), {method:"PUT", signal:ctl2.signal,
       headers: etag ? {"If-Match":etag} : {},
-      body: JSON.stringify({ownerId:clientId, name:myName, hide:hideMyUser, bio:($("bio").value||"").trim().slice(0,80), av:myAvatar, at:Date.now()})});
+      body: JSON.stringify({ownerId:ownerKey(), uid:googleUid||"", name:myName, hide:hideMyUser, bio:($("bio").value||"").trim().slice(0,80), av:myAv(), at:Date.now()})});
     clearTimeout(to2);
     if(w.status===412) return "taken"; /* سبقك غيرك بلحظة */
     if(!w.ok) return "error";
     const check = await fbGet("/usernames/"+u); /* إعادة فحص */
-    return (check && check.ownerId===clientId) ? true : "error";
+    return (check && check.ownerId===ownerKey()) ? true : "error";
   }catch(_){ return "error"; }
 }
 async function suggestUsernames(base){
@@ -2082,7 +2106,7 @@ document.addEventListener("change", async e=>{
   if(!u || u===myUsername) return;
   if(!validUsername(u)){ toast("اليوزر: حرفان إلى 20، يبدأ بحرف إنجليزي"); return; }
   const owner = await usernameOwner(u).catch(()=>null);
-  if(owner && owner!==clientId){ toast("اليوزر @"+u+" مأخوذ — جرّب واحداً من المقترحات"); suggestUsernames(u); }
+  if(owner && owner!==ownerKey() && owner!==clientId){ toast("اليوزر @"+u+" مأخوذ — جرّب واحداً من المقترحات"); suggestUsernames(u); }
 });
 async function ensureUsername(){
   /* قاعدة ثابتة: اليوزر لا يمنع دخول الغرفة أبداً */
@@ -2580,8 +2604,8 @@ $("playNextBtn").onclick = ()=>{
 };
 
 /* ---------- الأصدقاء: بحث باليوزر ودعوة ---------- */
-function myFriends(){ try{ return JSON.parse(localStorage.getItem("sahra-friends")||"[]"); }catch(_){ return []; } }
-function saveFriends(f){ localStorage.setItem("sahra-friends", JSON.stringify(f.slice(0,100))); }
+function myFriends(){ try{ return JSON.parse(localStorage.getItem(window.__zayloKey("sahra-friends"))||"[]"); }catch(_){ return []; } }
+function saveFriends(f){ localStorage.setItem(window.__zayloKey("sahra-friends"), JSON.stringify(f.slice(0,100))); if(window.__zayloBackup) window.__zayloBackup(); }
 function renderFriends(){
   const box=$("friendsList"); box.innerHTML="";
   const f=myFriends();
@@ -2852,12 +2876,12 @@ async function join(){
   { const sk=$("chatSkel"); if(sk) sk.remove(); }
   $("chat").appendChild(document.querySelector(".nowrow"));
   knownMembers = new Set([clientId]); firstPresence = true; adminNoticeShown = false;
-  sysJoin({id:clientId, name:myName, username:myUsername, av:myAvatar});
+  sysJoin({id:clientId, name:myName, username:myUsername, av:myAv()});
   sysInvite(); sysAdminNotice();
   queueItems=[]; renderQueue();
   $("roomName").textContent = room;
   history.replaceState(null,"","?room="+encodeURIComponent(room));
-  members = [{id:clientId, name:myName, username:myUsername, av:myAvatar, hideUser:hideMyUser, joinedAt, at:Date.now()}];
+  members = [{id:clientId, name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()}];
   showSource("youtube"); sourceData={};
   computeLeader();
   if(online){
@@ -2898,16 +2922,16 @@ async function join(){
       renderMembers();
     });
     const beat = ()=>{
-      fbPut("/rooms/"+room+"/presence/"+clientId, {name:myName, username:myUsername, av:myAvatar, hideUser:hideMyUser, joinedAt, at:Date.now()}); pushGlobalPresence();
+      fbPut("/rooms/"+room+"/presence/"+clientId, {name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()}); pushGlobalPresence();
       const me = members.find(m=>m.id===clientId); if(me) me.at = Date.now();
       computeLeader(); updatePublicIndex();
     };
     beat(); heartbeat = setInterval(beat, 8000);
     esPresence = listen("/rooms/"+room+"/presence", data=>{
-      if(!data){ members=[{id:clientId,name:myName,username:myUsername,av:myAvatar,hideUser:hideMyUser,joinedAt,at:Date.now()}]; computeLeader(); return; }
+      if(!data){ members=[{id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()}]; computeLeader(); return; }
       members = Object.entries(data).filter(([,p])=>p).map(([id,p])=>({id, name:p.name||"ضيف", username:p.username||"", av:p.av||"", hideUser:!!p.hideUser, joinedAt:p.joinedAt||p.at||0, at:p.at||0}));
       if(roomType==="public" && !members.some(m=>Date.now()-m.at<20000)) fbDelete("/publicRooms/"+room);
-      if(!members.some(m=>m.id===clientId)) members.push({id:clientId,name:myName,username:myUsername,av:myAvatar,hideUser:hideMyUser,joinedAt,at:Date.now()});
+      if(!members.some(m=>m.id===clientId)) members.push({id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()});
       computeLeader();
       if(firstPresence){ firstPresence=false; knownMembers=new Set(members.map(m=>m.id)); }
       else if(knownMembers){
@@ -3194,7 +3218,7 @@ setInterval(()=>{ if(curTab==="home" && !room){ loadPublicRooms(); renderFriends
 function pushGlobalPresence(){
   const u=myUsername || localStorage.getItem("sahra-username") || "";
   if(!online || !u) return;
-  fbPut("/presence/"+u, {name:myName||localStorage.getItem("sahra-name")||"", av:myAvatar,
+  fbPut("/presence/"+u, {name:myName||localStorage.getItem("sahra-name")||"", av:myAv(), uid:googleUid||"",
     hide:localStorage.getItem("sahra-hide-user")==="1",
     room:(room && roomType==="public") ? room : "", roomTitle:(room && roomType==="public") ? roomTitle : "",
     at:Date.now()});
@@ -3503,7 +3527,7 @@ $("imgFile").addEventListener("change", ()=>{
     URL.revokeObjectURL(url);
     const data=c.toDataURL("image/jpeg",0.72);
     if(data.length>850000){ toast("الصورة كبيرة جداً للإرسال عبر الغرفة"); return; }
-    const m={name:myName, username:myUsername, av:myAvatar, text:"🖼️ صورة", by:clientId, at:Date.now(), kind:"image", audio:data, cid:clientId+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
+    const m={name:myName, username:myUsername, av:myAv(), text:"🖼️ صورة", by:clientId, at:Date.now(), kind:"image", audio:data, cid:clientId+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
     const el=addMsg(m); if(el) el.classList.add("sending"); postChat(m, el);
   };
   img.src=url; $("imgFile").value="";
@@ -3534,7 +3558,7 @@ $("topAvatar").onclick=()=>switchTab("profile");
 $("topFriends").onclick=()=>switchTab("friends");
 function refreshTopAvatar(){
   const photos=JSON.parse(localStorage.getItem("sahra-gallery")||"[]");
-  $("topAvatar").innerHTML = photos.length ? '<img src="'+photos[0]+'" alt="">' : (myAvatar||"👤");
+  $("topAvatar").innerHTML = photos.length ? '<img src="'+photos[0]+'" alt="">' : (myAvatar||(googlePhoto?'<img src="'+googlePhoto+'" alt="" referrerpolicy="no-referrer">':"👤"));
 }
 $("homeSearchBtn").onclick=()=>{
   const q=$("homeSearch").value.trim(); if(!q){ $("homeSearch").focus(); return; }
@@ -3652,7 +3676,7 @@ $("adultHide").addEventListener("change", ()=>{
     $("profUser").textContent=u?"@"+u+" 🇮🇶":"";
     $("profBio").textContent=$("bio").value.trim()||localStorage.getItem("sahra-bio")||"اكتب نبذتك من الإعدادات…";
     let photos=[]; try{ photos=JSON.parse(localStorage.getItem("sahra-gallery")||"[]"); }catch(_){}
-    $("profAv").innerHTML=photos.length?'<img src="'+photos[0]+'" alt="">':(myAvatar||"👤");
+    $("profAv").innerHTML=photos.length?'<img src="'+photos[0]+'" alt="">':(myAvatar||(googlePhoto?'<img src="'+googlePhoto+'" alt="" referrerpolicy="no-referrer">':"👤"));
     const sec=+localStorage.getItem("sahra-time-sec")||0;
     $("statTime").textContent=sec>=3600?(sec/3600).toFixed(1)+" ساعة":Math.round(sec/60)+" دقيقة";
     $("statRooms").textContent=+localStorage.getItem("sahra-rooms-joined")||0;
@@ -3736,17 +3760,17 @@ refreshTopAvatar();
   loadVideo=function(id,a,b){ if(id){ const c=ls("sahra-watch-counts",{}); c[id]=(c[id]||0)+1; lss("sahra-watch-counts",c); } return _loadVideo(id,a,b); };
 
   /* --- الأخيرة / المحظورون --- */
-  const getRecent=()=>ls("sahra-recent-people",[]);
-  const getBlocked=()=>ls("sahra-blocked",[]);
+  const getRecent=()=>ls(window.__zayloKey("sahra-recent-people"),[]);
+  const getBlocked=()=>ls(window.__zayloKey("sahra-blocked"),[]);
   function noteRecent(m){
     if(!m.username || m.id===clientId) return;
     const r=getRecent().filter(x=>x.username!==m.username);
     r.unshift({username:m.username,name:m.name||"",av:m.av||"",at:Date.now()});
-    lss("sahra-recent-people",r.slice(0,40));
+    lss(window.__zayloKey("sahra-recent-people"),r.slice(0,40)); if(window.__zayloBackup) window.__zayloBackup();
   }
   window.zayloBlock=function(u,name){
     const b=getBlocked().filter(x=>x.username!==u); b.unshift({username:u,name:name||"",at:Date.now()});
-    lss("sahra-blocked",b.slice(0,100)); toast("حُظر @"+u+" — تلقاه في تبويب المحظورون");
+    lss(window.__zayloKey("sahra-blocked"),b.slice(0,100)); toast("حُظر @"+u+" — تلقاه في تبويب المحظورون");
   };
 
   /* --- 2) انتقالات الشاشات --- */
@@ -3800,7 +3824,7 @@ refreshTopAvatar();
       bb.innerHTML=""; const bl=getBlocked();
       if(!bl.length) bb.innerHTML='<p class="sub mt">لا محظورين.</p>';
       bl.forEach(p=>bb.appendChild(personRow(p,[["رفع الحظر",()=>{
-        lss("sahra-blocked",getBlocked().filter(x=>x.username!==p.username)); renderFriendsScreen(); toast("رُفع الحظر عن @"+p.username);
+        lss(window.__zayloKey("sahra-blocked"),getBlocked().filter(x=>x.username!==p.username)); renderFriendsScreen(); toast("رُفع الحظر عن @"+p.username);
       },true]])));
     }
     applyFrFilter();
@@ -4964,6 +4988,356 @@ refreshTopAvatar();
       playlist:()=>screenPlaylist("youtube"),google:screenGoogle,likes:()=>screenLocal("likes"),
       history:()=>screenLocal("history"),twitch:screenTwitch,soundcloud:()=>screenSoundCloud(false),
       external:screenExternal},googleState:()=>gbState};
+})();
+
+
+
+/* ===== zaylo-v33-layer: تسجيل دخول مثل Rave — Google/فيسبوك/X/هاتف/إيميل، والضيف يعمل كاملاً ===== */
+(function(){
+  const configured = !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
+  let sdkPromise=null, authObj=null, backupTimer=null, confirmResult=null, recaptcha=null;
+  const G_LOGO='<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
+  const FB_LOGO='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3v-3.5h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg>';
+  const X_LOGO='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.2l7.3-8.3L1 2h6.5l4.4 5.9L18.9 2zm-1.1 18h1.7L7.6 3.9H5.7L17.8 20z"/></svg>';
+  const BTN="width:100%;margin-top:10px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px;border-radius:12px;border:0;cursor:pointer;font-size:16px";
+  const INP="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:16px;margin-top:8px;box-sizing:border-box";
+
+  /* --- بطاقة الحساب أعلى الملف الشخصي --- */
+  const card=document.createElement("div"); card.id="googleCard";
+  card.style.cssText="margin:6px 0 14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)";
+  const pm=$("profMain"); if(pm) pm.insertBefore(card, pm.firstChild);
+
+  /* --- ورقة تسجيل الدخول --- */
+  const sheet=document.createElement("div"); sheet.className="sheet hidden"; sheet.id="loginSheet";
+  sheet.innerHTML='<div class="inner"><div class="grip"></div>'
+    +'<div style="text-align:center;font-size:30px;font-weight:900;letter-spacing:.5px">zaylo</div>'
+    +'<p class="sub" style="text-align:center">سجّل دخولك حتى يبقى يوزرك وأصدقاؤك محفوظين لك على أي جهاز</p>'
+    +'<div id="loginMain">'
+    +'<button type="button" id="lgGoogle" style="'+BTN+';background:#fff;color:#1f1f1f">'+G_LOGO+'<span>المتابعة بحساب Google</span></button>'
+    +'<button type="button" id="lgFacebook" style="'+BTN+';background:#1877F2;color:#fff">'+FB_LOGO+'<span>المتابعة بفيسبوك</span></button>'
+    +'<button type="button" id="lgX" style="'+BTN+';background:#000;color:#fff;border:1px solid rgba(255,255,255,.35)">'+X_LOGO+'<span>المتابعة بمنصة X</span></button>'
+    +'<button type="button" id="lgPhone" style="'+BTN+';background:rgba(255,255,255,.12);color:#fff">📱<span>رقم الهاتف (رمز SMS)</span></button>'
+    +'<button type="button" id="lgEmail" style="'+BTN+';background:rgba(255,255,255,.12);color:#fff">✉️<span>الإيميل وكلمة السر</span></button>'
+    +'<button type="button" id="lgGuest" class="ghost" style="width:100%;margin-top:14px">المتابعة كضيف</button>'
+    +'<div id="gSetup" class="sub mt" style="display:none;line-height:1.9"></div>'
+    +'</div>'
+    +'<div id="loginPhone" class="hidden">'
+    +'<b>📱 الدخول برقم الهاتف</b>'
+    +'<div style="display:flex;gap:8px;direction:ltr"><span style="'+INP+';width:86px;text-align:center;flex:0 0 86px">+964</span>'
+    +'<input id="lgPhoneNum" inputmode="tel" placeholder="07xxxxxxxxx" style="'+INP+';direction:ltr;text-align:left"></div>'
+    +'<button type="button" id="lgSendCode" style="'+BTN+';background:#fff;color:#171021">إرسال رمز التحقق</button>'
+    +'<div id="lgCodeBox" class="hidden"><input id="lgCode" inputmode="numeric" maxlength="6" placeholder="رمز التحقق (6 أرقام)" style="'+INP+';direction:ltr;text-align:center;letter-spacing:4px">'
+    +'<button type="button" id="lgVerifyCode" style="'+BTN+';background:#fff;color:#171021">تأكيد والدخول</button></div>'
+    +'<div id="recaptchaBox"></div>'
+    +'<button type="button" class="ghost lgBack" style="width:100%;margin-top:10px">رجوع</button></div>'
+    +'<div id="loginEmail" class="hidden">'
+    +'<b>✉️ الإيميل وكلمة السر</b>'
+    +'<input id="lgName" placeholder="اسمك (عند إنشاء حساب جديد)" maxlength="20" style="'+INP+'">'
+    +'<input id="lgMail" type="email" placeholder="الإيميل" style="'+INP+';direction:ltr;text-align:left">'
+    +'<input id="lgPass" type="password" placeholder="كلمة السر (6 أحرف فأكثر)" style="'+INP+';direction:ltr;text-align:left">'
+    +'<button type="button" id="lgMailIn" style="'+BTN+';background:#fff;color:#171021">تسجيل الدخول</button>'
+    +'<button type="button" id="lgMailUp" style="'+BTN+';background:rgba(255,255,255,.12);color:#fff">إنشاء حساب جديد</button>'
+    +'<button type="button" id="lgMailReset" class="ghost" style="width:100%;margin-top:8px">نسيت كلمة السر؟</button>'
+    +'<button type="button" class="ghost lgBack" style="width:100%;margin-top:6px">رجوع</button></div>'
+    +'</div>';
+  document.body.appendChild(sheet);
+  const showView=v=>{ ["loginMain","loginPhone","loginEmail"].forEach(id=>$(id).classList.toggle("hidden", id!==v)); };
+  const openLogin=()=>{ showView("loginMain"); sheet.classList.remove("hidden"); };
+  const closeLogin=()=>sheet.classList.add("hidden");
+  sheet.addEventListener("click",e=>{ if(e.target===sheet) closeLogin(); });
+  sheet.querySelectorAll(".lgBack").forEach(b=>b.onclick=()=>showView("loginMain"));
+  $("lgGuest").onclick=()=>{ localStorage.setItem("sahra-login-seen","1"); closeLogin(); };
+  $("lgPhone").onclick=()=>showView("loginPhone");
+  $("lgEmail").onclick=()=>showView("loginEmail");
+
+  function savedGoogle(){ try{ return JSON.parse(localStorage.getItem("sahra-google")||"null"); }catch(_){ return null; } }
+  const PROV_AR={"google.com":"Google","facebook.com":"فيسبوك","twitter.com":"X","phone":"الهاتف","password":"الإيميل"};
+  function render(){
+    if(!card) return;
+    const g=savedGoogle();
+    if(g && g.uid){
+      card.innerHTML='<div class="sectrow" style="margin-top:0">حسابي</div>'
+        +'<div style="display:flex;align-items:center;gap:12px">'
+        +(g.photo?'<img src="'+g.photo+'" alt="" referrerpolicy="no-referrer" style="width:52px;height:52px;border-radius:50%;object-fit:cover">':'<span style="font-size:40px">👤</span>')
+        +'<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:17px"></div>'
+        +'<div class="sub" style="direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis"></div>'
+        +'<div style="color:#3ddc97;font-weight:700">مرتبط ✓'+(g.provider?" عبر "+(PROV_AR[g.provider]||g.provider):"")+'</div></div></div>'
+        +'<p class="sub mt">يوزرك وأصدقاؤك مربوطون بحسابك — يبقون لك حتى لو غيّرت الجهاز.</p>'
+        +'<div style="display:flex;gap:8px;margin-top:8px">'
+        +'<button type="button" class="ghost" id="gSignOut" style="flex:1">تسجيل الخروج</button>'
+        +'<button type="button" class="ghost" id="gUnlink" style="flex:1">فك الربط</button></div>';
+      card.querySelector("div[style] div").textContent=g.name||"حسابي";
+      card.querySelectorAll(".sub")[0].textContent=g.email||g.phone||"";
+      $("gSignOut").onclick=()=>signOut(false);
+      $("gUnlink").onclick=()=>{ if(confirm("فك ربط الحساب عن zaylo على هذا الجهاز؟")) signOut(true); };
+      return;
+    }
+    card.innerHTML='<div class="sectrow" style="margin-top:0">حسابي</div>'
+      +'<p class="sub">سجّل دخولك بـ Google أو فيسبوك أو X أو الهاتف أو الإيميل حتى يبقى يوزرك المميز وأصدقاؤك محفوظين لك على أي جهاز. بدون تسجيل تقدر تستخدم zaylo كضيف عادي.</p>'
+      +'<button type="button" id="gLinkBtn" style="'+BTN+';background:#fff;color:#171021"><span>تسجيل الدخول</span></button>';
+    $("gLinkBtn").onclick=openLogin;
+  }
+
+  function showSetup(){
+    const box=$("gSetup"); if(!box) return;
+    box.style.display="block";
+    box.innerHTML="<b>خطوة إعداد واحدة من صاحب التطبيق (مرة واحدة):</b><br>"
+      +"1) console.firebase.google.com ← مشروع zaylo-7ab80 ← Authentication ← Get started<br>"
+      +"2) Sign-in method: فعّل Google والإيميل/كلمة السر (والباقي حسب الحاجة)<br>"
+      +"3) Settings ← Authorized domains ← أضف: <span style='direction:ltr;display:inline-block'>wolf1997xo.github.io</span><br>"
+      +"4) Project settings ⚙️ ← Your apps ← Web app ← انسخ apiKey و appId إلى FIREBASE_CONFIG داخل index.html<br>"
+      +"بعدها تشتغل طرق الدخول مباشرة.";
+  }
+
+  /* --- تحميل SDK عند الحاجة فقط (الضيف لا يحمّل شيئاً) --- */
+  function loadScript(src){ return new Promise((res,rej)=>{
+    const t=document.createElement("script"); t.src=src; t.onload=res; t.onerror=()=>rej(new Error("sdk")); document.head.appendChild(t); }); }
+  function loadSdk(){
+    if(window.firebase && window.firebase.auth) return Promise.resolve();
+    if(!sdkPromise) sdkPromise=(async()=>{
+      await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
+      await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js");
+    })().catch(e=>{ sdkPromise=null; throw e; });
+    return sdkPromise;
+  }
+  async function initAuth(){
+    await loadSdk();
+    if(!window.firebase.apps.length) window.firebase.initializeApp(FIREBASE_CONFIG);
+    if(!authObj){
+      authObj=window.firebase.auth();
+      try{ await authObj.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL); }catch(_){}
+      authObj.onIdTokenChanged(async u=>{ authToken = u ? await u.getIdToken().catch(()=>"") : ""; });
+      authObj.onAuthStateChanged(u=>{ if(u) applyUser(u); });
+      setInterval(()=>{ const u=authObj.currentUser; if(u) u.getIdToken(true).then(t=>authToken=t).catch(()=>{}); }, 50*60*1000);
+    }
+    return authObj;
+  }
+  async function needAuth(){
+    if(!configured){ showView("loginMain"); showSetup(); toast("تسجيل الدخول يحتاج خطوة إعداد واحدة أولاً — الخطوات بالأسفل"); return null; }
+    try{ return await initAuth(); }
+    catch(_){ toast("ما تحمّلت خدمة تسجيل الدخول — تحقق من الشبكة وحاول"); return null; }
+  }
+
+  function errAr(e){
+    const c=(e && e.code)||"";
+    if(c.includes("operation-not-allowed") || c.includes("billing-not-enabled"))
+      return "هذه الطريقة تحتاج تفعيل من الإعدادات";
+    if(c.includes("popup-closed")) return "أُغلقت نافذة تسجيل الدخول قبل إكمالها";
+    if(c.includes("unauthorized-domain")) return "هذا النطاق غير مصرّح بعد — أضف "+location.hostname+" في Firebase ← Authentication ← Authorized domains";
+    if(c.includes("network")) return "مشكلة شبكة — تحقق من الاتصال وحاول مرة ثانية";
+    if(c.includes("cancelled-popup")) return "أُلغي تسجيل الدخول — حاول مرة ثانية";
+    if(c.includes("account-exists-with-different-credential")) return "هذا الإيميل مربوط بطريقة دخول ثانية — ادخل بها أولاً";
+    if(c.includes("invalid-phone-number")) return "رقم الهاتف غير صحيح — اكتبه بصيغة 07xxxxxxxxx";
+    if(c.includes("invalid-verification-code")) return "رمز التحقق غير صحيح";
+    if(c.includes("code-expired")) return "انتهت صلاحية الرمز — اطلب رمزاً جديداً";
+    if(c.includes("too-many-requests")) return "محاولات كثيرة — انتظر قليلاً وحاول";
+    if(c.includes("email-already-in-use")) return "هذا الإيميل مسجّل أصلاً — سجّل دخولك به";
+    if(c.includes("weak-password")) return "كلمة السر قصيرة — 6 أحرف فأكثر";
+    if(c.includes("invalid-email")) return "الإيميل غير صحيح";
+    if(c.includes("wrong-password") || c.includes("user-not-found") || c.includes("invalid-credential"))
+      return "الإيميل أو كلمة السر غير صحيحة";
+    if(c.includes("captcha") || c.includes("recaptcha")) return "فشل التحقق الأمني — حدّث الصفحة وحاول";
+    return "ما تم تسجيل الدخول ("+(c||"خطأ")+") — حاول مرة ثانية";
+  }
+
+  /* --- مزوّدون اجتماعيون: نافذة، وبديل إعادة توجيه --- */
+  async function socialSignIn(makeProvider){
+    const auth=await needAuth(); if(!auth) return;
+    const provider=makeProvider();
+    const redirect=async()=>{ localStorage.setItem("sahra-auth-redirect","1"); await auth.signInWithRedirect(provider); };
+    try{
+      if(IS_IOS) await redirect(); /* سفاري يحظر النوافذ المنبثقة غالباً */
+      else await auth.signInWithPopup(provider);
+    }catch(e){
+      const c=(e && e.code)||"";
+      if(c.includes("popup-blocked") || c.includes("operation-not-supported")){
+        try{ await redirect(); return; }catch(e2){ toast(errAr(e2)); return; }
+      }
+      toast(errAr(e));
+    }
+  }
+  $("lgGoogle").onclick=()=>socialSignIn(()=>{ const p=new window.firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({prompt:"select_account"}); return p; });
+  $("lgFacebook").onclick=()=>socialSignIn(()=>new window.firebase.auth.FacebookAuthProvider());
+  $("lgX").onclick=()=>socialSignIn(()=>new window.firebase.auth.TwitterAuthProvider());
+
+  /* --- الهاتف: رمز SMS (العراق +964 افتراضياً) --- */
+  function normalizePhone(raw){
+    let d=String(raw||"").replace(/[^\d+]/g,"");
+    if(d.startsWith("+")) return d;
+    if(d.startsWith("964")) return "+"+d;
+    return "+964"+d.replace(/^0+/,"");
+  }
+  $("lgSendCode").onclick=async()=>{
+    const auth=await needAuth(); if(!auth) return;
+    const num=normalizePhone($("lgPhoneNum").value);
+    if(num.length<12){ toast("اكتب رقم هاتف صحيح بصيغة 07xxxxxxxxx"); return; }
+    try{
+      if(!recaptcha) recaptcha=new window.firebase.auth.RecaptchaVerifier("recaptchaBox",{size:"invisible"});
+      confirmResult=await auth.signInWithPhoneNumber(num, recaptcha);
+      $("lgCodeBox").classList.remove("hidden");
+      toast("وصل رمز التحقق برسالة SMS 📱");
+    }catch(e){
+      toast(errAr(e));
+      try{ if(recaptcha) recaptcha.clear(); }catch(_){}
+      recaptcha=null;
+    }
+  };
+  $("lgVerifyCode").onclick=async()=>{
+    if(!confirmResult){ toast("اطلب رمز التحقق أولاً"); return; }
+    try{ await confirmResult.confirm($("lgCode").value.trim()); }
+    catch(e){ toast(errAr(e)); }
+  };
+
+  /* --- الإيميل وكلمة السر --- */
+  $("lgMailIn").onclick=async()=>{
+    const auth=await needAuth(); if(!auth) return;
+    try{ await auth.signInWithEmailAndPassword($("lgMail").value.trim(), $("lgPass").value); }
+    catch(e){ toast(errAr(e)); }
+  };
+  $("lgMailUp").onclick=async()=>{
+    const auth=await needAuth(); if(!auth) return;
+    try{
+      const cred=await auth.createUserWithEmailAndPassword($("lgMail").value.trim(), $("lgPass").value);
+      const nm=$("lgName").value.trim();
+      if(nm && cred.user) await cred.user.updateProfile({displayName:nm.slice(0,20)}).catch(()=>{});
+      if(cred.user) applyUser(cred.user);
+    }catch(e){ toast(errAr(e)); }
+  };
+  $("lgMailReset").onclick=async()=>{
+    const auth=await needAuth(); if(!auth) return;
+    const mail=$("lgMail").value.trim();
+    if(!mail){ toast("اكتب إيميلك أولاً ثم اضغط نسيت كلمة السر"); return; }
+    try{ await auth.sendPasswordResetEmail(mail); toast("وصلتك رسالة إعادة تعيين كلمة السر على الإيميل ✉️"); }
+    catch(e){ toast(errAr(e)); }
+  };
+
+  function clearLocal(){
+    googleUser=null; googleUid=""; googlePhoto=""; authToken=""; appliedUid="";
+    localStorage.removeItem("sahra-google"); localStorage.removeItem("sahra-google-linked");
+    render(); if(window.refreshProfile) refreshProfile(); refreshTopAvatar(); pushGlobalPresence();
+  }
+  async function signOut(unlink){
+    try{
+      const auth=await initAuth();
+      if(unlink && auth.currentUser){
+        const pid=(auth.currentUser.providerData[0]||{}).providerId;
+        if(pid) try{ await auth.currentUser.unlink(pid); }catch(_){ /* وحيد المزوّد: الخروج + مسح المحلي يكفي */ }
+      }
+      await auth.signOut();
+    }catch(_){}
+    clearLocal();
+    toast(unlink ? "فُك ربط الحساب عن هذا الجهاز" : "سجّلت الخروج — يوزرك يبقى محجوزاً لحسابك");
+  }
+
+  /* --- تطبيق الهوية بعد الدخول (أي طريقة) --- */
+  function migrateGuestLists(uid){
+    ["sahra-friends","sahra-recent-people","sahra-blocked"].forEach(base=>{
+      const k=base+":"+uid;
+      if(!localStorage.getItem(k) && localStorage.getItem(base))
+        localStorage.setItem(k, localStorage.getItem(base));
+    });
+  }
+  function unionByUser(a,b){ const m=new Map();
+    [...(a||[]),...(b||[])].forEach(x=>{ if(x && x.username) m.set(x.username,x); });
+    return [...m.values()]; }
+  async function backup(){
+    if(!googleUid || !online) return;
+    let recents=[]; try{ recents=JSON.parse(localStorage.getItem(window.__zayloKey("sahra-recent-people"))||"[]"); }catch(_){}
+    fbPut("/users/"+googleUid, {username:myUsername||localStorage.getItem("sahra-username")||"",
+      name:myName||localStorage.getItem("sahra-name")||"", photo:googlePhoto||"",
+      friends:myFriends(), recents:recents.slice(0,40), at:Date.now()});
+  }
+  window.__zayloBackup=()=>{ clearTimeout(backupTimer); backupTimer=setTimeout(backup,1500); };
+
+  let appliedUid="";
+  async function applyUser(u){
+    const wasSaved = (savedGoogle()||{}).uid===u.uid;
+    if(!u) return;
+    if(appliedUid===u.uid && googleUid===u.uid){ render(); closeLogin(); return; }
+    appliedUid=u.uid; googleUser=u; googleUid=u.uid; googlePhoto=u.photoURL||"";
+    const provider=(u.providerData[0]||{}).providerId||"";
+    localStorage.setItem("sahra-google", JSON.stringify({uid:u.uid,name:u.displayName||"",email:u.email||"",phone:u.phoneNumber||"",photo:googlePhoto,provider}));
+    localStorage.setItem("sahra-google-linked","1");
+    localStorage.setItem("sahra-login-seen","1");
+    migrateGuestLists(u.uid);
+    if(u.displayName && !$("name").value.trim() && !localStorage.getItem("sahra-name")){
+      $("name").value=u.displayName.slice(0,20); myName=$("name").value;
+      localStorage.setItem("sahra-name", myName);
+    }
+    if(!localStorage.getItem("sahra-username") && u.email){
+      const stem=u.email.split("@")[0].toLowerCase().replace(/[^a-z0-9._]/g,"").slice(0,16);
+      if(validUsername(stem)) $("username").value=stem;
+    }
+    if(online){
+      const saved=await fbGet("/users/"+u.uid).catch(()=>null);
+      if(saved){
+        if(saved.friends) saveFriends(unionByUser(myFriends(), saved.friends));
+        if(saved.recents){ let cur=[]; try{ cur=JSON.parse(localStorage.getItem(window.__zayloKey("sahra-recent-people"))||"[]"); }catch(_){}
+          localStorage.setItem(window.__zayloKey("sahra-recent-people"), JSON.stringify(unionByUser(cur, saved.recents).slice(0,40))); }
+        if(saved.username && !localStorage.getItem("sahra-username")) saveUsernameLocal(saved.username);
+      }
+    }
+    const un=myUsername||localStorage.getItem("sahra-username")||$("username").value.trim().toLowerCase();
+    if(un && validUsername(un)){ localStorage.removeItem("sahra-user-claimed"); claimInBackground(un,2); }
+    render(); closeLogin();
+    if(window.refreshProfile) refreshProfile(); refreshTopAvatar();
+    renderFriends(); pushGlobalPresence(); backup();
+    if(!wasSaved) toast("مرتبط بحسابك ✓");
+    /* هاتف/إيميل بلا اسم وصورة من المزوّد: اطلب ضبطهما مرة واحدة، وقابلان للتعديل دائماً */
+    if(!u.displayName && !localStorage.getItem("sahra-name") &&
+       localStorage.getItem("sahra-identity-prompted:"+u.uid)!=="1"){
+      localStorage.setItem("sahra-identity-prompted:"+u.uid,"1");
+      setTimeout(()=>{
+        switchTab("profile");
+        const st=document.querySelector('[data-ptab="settings"]'); if(st) st.click();
+        toast("اختر اسمك وصورتك في zaylo 👤");
+        const nf=$("name"); if(nf) nf.focus();
+      }, 600);
+    }
+  }
+
+  /* --- تعديل الاسم واليوزر داخل zaylo: يتجاوز قيم المزوّد ويثبت وينتشر --- */
+  function syncIdentity(){
+    pushGlobalPresence();
+    if(room && online) fbPut("/rooms/"+room+"/presence/"+clientId,
+      {name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()});
+    if(window.refreshProfile) refreshProfile(); refreshTopAvatar();
+    if(window.__zayloBackup) window.__zayloBackup();
+  }
+  $("name").addEventListener("change", ()=>{
+    const v=$("name").value.trim().slice(0,20); if(!v) return;
+    myName=v; localStorage.setItem("sahra-name", v); syncIdentity();
+    toast("صار اسمك في zaylo: "+v);
+  });
+  $("username").addEventListener("change", async ()=>{
+    const u=$("username").value.trim().toLowerCase().replace(/^@/,"");
+    if(!u || u===myUsername || !validUsername(u)) return;
+    const owner=await usernameOwner(u).catch(()=>null);
+    if(owner && owner!==ownerKey() && owner!==clientId) return; /* التحذير والاقتراحات من المعالج الأصلي */
+    saveUsernameLocal(u);
+    localStorage.removeItem("sahra-user-claimed");
+    claimInBackground(u,3); /* يُحجز باسم uid إن كان الحساب مربوطاً */
+    syncIdentity();
+    toast("صار يوزرك @"+u);
+  });
+
+  /* --- استرجاع الجلسة / عودة إعادة التوجيه / أول فتح --- */
+  render();
+  if(configured && (localStorage.getItem("sahra-google-linked")==="1" || localStorage.getItem("sahra-auth-redirect")==="1")){
+    const boot=async()=>{
+      try{
+        const auth=await initAuth();
+        const res=await auth.getRedirectResult().catch(e=>{ toast(errAr(e)); return null; });
+        localStorage.removeItem("sahra-auth-redirect");
+        if(res && res.user) applyUser(res.user);
+      }catch(_){ localStorage.removeItem("sahra-auth-redirect"); }
+    };
+    if(window.requestIdleCallback) requestIdleCallback(boot,{timeout:2500}); else setTimeout(boot,800);
+  } else if(configured && localStorage.getItem("sahra-login-seen")!=="1" && !savedGoogle()){
+    setTimeout(()=>{ if(!room) openLogin(); }, 1200); /* أول فتح: اختيارية، والضيف بزر واضح */
+  }
+  window.__zayloAuth={openLogin,closeLogin,signOut,render,state:()=>({uid:googleUid,configured})};
 })();
 
 </script>
