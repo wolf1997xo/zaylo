@@ -1,9 +1,14 @@
-// عامل خدمة بسيط: يخزّن هيكل التطبيق ليعمل كتطبيق مثبت
-const CACHE = "zaylo-v10";
-const ASSETS = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
+// عامل خدمة: هيكل التطبيق من الكاش فوراً، والتحديث بالخلفية
+const CACHE = "zaylo-v11";
+const ASSETS = ["./", "index.html", "manifest.json"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // كل ملف لوحده: فشل ملف واحد (مثل أيقونة مفقودة) لا يلغي التثبيت كله
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => Promise.allSettled(ASSETS.map(a => c.add(a))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", e => {
@@ -18,13 +23,18 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   // لا تخزّن طلبات Firebase أو يوتيوب — تمر مباشرة للشبكة
   if (url.origin !== location.origin) return;
+  // الشبكة أولاً بمهلة 2.5 ثانية، وإذا تأخرت قدّم النسخة المخزّنة بدل شاشة بيضاء
   e.respondWith(
-    fetch(e.request)
+    Promise.race([
+      fetch(e.request),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("slow")), 2500))
+    ])
       .then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));
         return res;
       })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+      .catch(() => caches.match(e.request, { ignoreSearch: true })
+        .then(hit => hit || fetch(e.request)))
   );
 });

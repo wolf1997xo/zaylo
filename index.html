@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0b14">
 <title>Zaylo 🍿 — مشاهدة سوا</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍿</text></svg>">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   :root{--bg:#0b0b14;--card:#171726;--card2:#1f1f33;--txt:#f4f2ff;--mut:#a49fc4;--acc:#ff4d6d;--acc2:#ffb347;--ok:#3ddc97;--line:#2a2a44}
@@ -558,7 +558,7 @@ const db = p => FIREBASE_DB.replace(/\/$/,"") + p + ".json";
 async function fbPut(path, data){ if(!online) return; try{ await fetch(db(path),{method:"PUT",body:JSON.stringify(data)}); }catch(_){} }
 async function fbPost(path, data){ if(!online) return; try{ await fetch(db(path),{method:"POST",body:JSON.stringify(data)}); }catch(_){} }
 async function fbDelete(path){ if(!online) return; try{ await fetch(db(path),{method:"DELETE"}); }catch(_){} }
-async function fbGet(path){ if(!online) return null; try{ const r=await fetch(db(path)); return await r.json(); }catch(_){ return null; } }
+async function fbGet(path){ if(!online) return null; try{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),6000); const r=await fetch(db(path),{signal:ctl.signal}); clearTimeout(to); return await r.json(); }catch(_){ return null; } }
 function listen(path, cb){
   if(!online) return null;
   const es = new EventSource(db(path));
