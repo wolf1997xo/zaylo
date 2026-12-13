@@ -359,6 +359,26 @@
   .drawer .inner{width:min(86vw,380px);max-height:none;height:100%;border-radius:0;overflow-y:auto;padding-top:calc(16px + env(safe-area-inset-top))}
   .drawer .grip{display:none}
   .drawerleader{display:flex;align-items:center;gap:13px;margin-bottom:8px}
+  /* v26: درج الأعضاء نظيف — الموجودون فقط */
+  #membersSheet .inner{display:flex;flex-direction:column;background:linear-gradient(180deg,#2b2b2b,#1d1d1d)}
+  #membersHead{font-size:20px;font-weight:800;color:#fff;padding:4px 2px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
+  #members{margin-top:6px}
+  #members .member{background:none;border:0;border-bottom:1px solid rgba(255,255,255,.07);border-radius:0;padding:11px 2px;margin-top:0;gap:12px}
+  #members .mavwrap{position:relative;flex:0 0 48px}
+  #members .mavwrap .av{width:48px;height:48px;flex-basis:48px;font-size:20px;border:2px solid #fff}
+  #members .ondot{position:absolute;bottom:1px;inset-inline-end:1px;width:13px;height:13px;border-radius:50%;background:#2ecc71;border:2px solid #222}
+  #members .mname{font-size:17px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px}
+  #members .mname .crown{color:#ffd54a;display:inline-flex}
+  #members .mname .crown .ic{width:18px;height:18px}
+  #members .msub{font-size:13px;color:var(--mut);margin-top:2px;direction:ltr;text-align:right}
+  #members .micon{background:none;border:0;color:#fff;padding:7px;flex:0 0 auto;opacity:.92}
+  #members .micon .ic{width:21px;height:21px}
+  #members .micon:active{opacity:.55}
+  #drawerInviteRow{margin-top:auto;padding-top:16px;display:flex;gap:10px}
+  #drawerInviteRow button{flex:1;padding:14px 8px;font-size:15px;border-radius:14px}
+  #settingsTools .toolbar{flex-wrap:wrap}
+  #settingsTools .toolbar button{flex:1 1 42%}
+  .setsect{font-size:16px;font-weight:800;color:#fff;margin:20px 0 4px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12)}
   .drawerleader .avwrap{position:relative;flex:0 0 64px}
   .drawerleader .av{width:64px;height:64px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff;overflow:hidden}
   .drawerleader .crown{position:absolute;top:-13px;inset-inline-start:-5px;font-size:20px;transform:rotate(-18deg)}
@@ -692,6 +712,23 @@
   .sb-create{display:block;margin:6px auto 18px;background:#fff;color:#1c0b4a;border-radius:999px;padding:15px 44px;font-size:18px;font-weight:900;direction:ltr;box-shadow:0 10px 28px rgba(0,0,0,.45)}
   .sb-err{text-align:center;color:#ffd9e2;line-height:2;padding:30px 12px;font-size:15px}
   .sb-err button{border-radius:999px;padding:12px 30px;margin-top:10px}
+  /* v26: تصفح Google داخل zaylo */
+  #sbBody.gbflush{padding:0;overflow:hidden;display:flex;flex-direction:column}
+  .gb-tabs{margin:12px 14px 10px}
+  .gb-tabs button{direction:rtl}
+  .gb-addr{display:flex;align-items:center;gap:8px;margin:0 14px 10px;background:rgba(12,6,45,.88);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 8px}
+  .gb-addr input{flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16px;padding:9px 6px}
+  .gb-addr input:focus{border:0}
+  .gb-addr button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:999px;width:40px;height:40px;flex:0 0 40px;padding:0;display:flex;align-items:center;justify-content:center}
+  .gb-addr button svg{width:20px;height:20px}
+  .gb-addr button.gb-go{background:#fff;color:#1c0b4a;font-weight:800;width:auto;flex:0 0 auto;padding:0 18px}
+  .gb-wrap{flex:1;min-height:0;position:relative;background:#fff}
+  .gb-frame{width:100%;height:100%;border:0;display:block;background:#fff}
+  .gb-load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,#24106b,#170a45);color:#e8e2ff;font-size:15px;z-index:2}
+  .gb-bar{display:flex;align-items:center;gap:10px;padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(8,4,30,.9);color:#cfc6f5;font-size:13px}
+  .gb-bar .grow{flex:1;min-width:0}
+  .gb-bar button{background:rgba(255,255,255,.13);color:#fff;border:0;border-radius:999px;padding:9px 16px;font-size:13.5px;white-space:nowrap}
+  .gb-native{padding:0 14px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto}
   @media(prefers-reduced-motion:reduce){#srcBrowser{transition:none}.sb-dot{animation:none}}
 </style>
 </head>
@@ -780,12 +817,12 @@
     </div>
     <div class="bar" style="margin-top:0">
       <span class="pill">الغرفة: <b id="roomName" style="direction:ltr"></b></span>
-      <span class="pill">👥 الموجودون: <b id="presence">1</b></span>
+      <span class="pill">الموجودون: <b id="presence">1</b></span>
       <span class="pill" id="roomTypePill">🔒 خاصة</span>
-      <span class="pill">👑 القائد: <b id="leaderName">—</b></span>
-      <button class="ghost" id="inviteBtn" style="padding:8px 14px;font-size:14px">📨 دعوة صديق</button>
+      <span class="pill">القائد: <b id="leaderName">—</b></span>
+      <button class="ghost" id="inviteBtn" >دعوة صديق</button>
       <button class="ghost" id="shareAppBtn" style="padding:8px 14px;font-size:14px">📤 مشاركة التطبيق</button>
-      <button class="ghost" id="copyBtn" style="padding:8px 14px;font-size:14px">نسخ رابط الدعوة</button>
+      <button class="ghost" id="copyBtn">نسخ الرابط</button>
       <button class="ghost" id="leaveBtn" style="padding:8px 14px;font-size:14px">خروج</button>
     </div>
 
@@ -793,7 +830,7 @@
     <div id="members"></div>
     <div id="bannedBox"></div>
     <div id="voiceModeBox" class="hidden">
-      <label>🎙️ صلاحية المايك (القائد يتحكم — مثل Rave)</label>
+      <label>صلاحية المايك (القائد يتحكم)</label>
       <div class="seg">
         <button type="button" id="vmAll">الكل يتكلم</button>
         <button type="button" id="vmLeader">القائد فقط</button>
@@ -839,7 +876,7 @@
         <input id="googleQ" placeholder="اكتب شنو تدوّر عليه…" maxlength="120" style="flex:3">
         <button id="googleSearchBtn" style="flex:1">بحث في Google</button>
       </div>
-      <p class="sub mt">Google يمنع فتحه داخل التطبيقات، فيفتح البحث في تبويب جديد — انسخ رابط الفيديو اللي يعجبك والصقه هنا:</p>
+      <p class="sub mt">زر البحث يفتح متصفح Google داخل zaylo — تصفّح، وانسخ رابط الفيديو اللي يعجبك والصقه هنا ليُشغَّل بالغرفة:</p>
       <label>رابط الفيديو</label>
       <div class="row">
         <input id="googleUrl" placeholder="https://..." style="direction:ltr;text-align:left;flex:3">
@@ -890,13 +927,13 @@
     <div class="nowrow"><span id="nowAv">🍿</span><span class="grow" id="nowTitle">يتم الآن تشغيل…</span><button class="iconbtn" id="likeBtn" title="إعجاب — يُحفظ في Likes" aria-label="إعجاب"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.1 16.5 3.6 13.3 3.6 9.7 3.6 7.1 5.5 5.1 7.9 5.1c1.7 0 3.2.9 4.1 2.2.9-1.3 2.4-2.2 4.1-2.2 2.4 0 4.3 2 4.3 4.6 0 3.6-3.5 6.8-8.4 10.7z"/></svg></button><button class="iconbtn" id="nextBtn" title="التالي" aria-label="التالي"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M6 6l8.5 6L6 18zM16.2 6h2.6v12h-2.6z"/></svg></button></div>
     <div class="inviterow"><b style="font-size:17px"><span class="wm">zaylo</span> قم بدعوة الأصدقاء لتشاهد معهم!</b><div class="avrow" id="inviteAvatars"></div></div>
     <div class="toolbar">
-      <button type="button" id="toolInviteBtn">📨 دعوة</button>
-      <button type="button" id="toolAddBtn">➕ أضف فيديو</button>
-      <button type="button" id="toolStickerBtn">😂 ملصقات</button>
-      <button type="button" id="toolQueueBtn">🎞️ قائمة التشغيل</button>
+      <button type="button" id="toolInviteBtn">دعوة الأصدقاء</button>
+      <button type="button" id="toolAddBtn">أضف فيديو</button>
+      <button type="button" id="toolStickerBtn">ملصقات</button>
+      <button type="button" id="toolQueueBtn">قائمة التشغيل</button>
     </div>
 <div id="invitePanel" class="hidden">
-      <b>📨 ادعُ أصدقاءك لهذه الغرفة</b>
+      <b>ادعُ أصدقاءك لهذه الغرفة</b>
       <div id="roomFriends"></div>
       <p class="sub mt">أو شارك رابط الدعوة بزر «دعوة» — يدخل صديقك بنقرة، بدون كتابة كود. ابحث عن أصدقاء جدد من تبويب 👥 أصدقاء.</p>
     </div>
@@ -1043,11 +1080,16 @@
   <div class="togrow"><span class="grow">مشغل فيديو عائم<small>نافذة عائمة إن دعمها متصفحك</small></span><button class="switch" id="togFloat"><i></i></button></div>
   <div class="togrow"><span>🔊</span><input type="range" id="volBalance" min="0" max="100" value="80" style="flex:1"><span>📞</span></div>
   <p class="sub">توازن الصوت: يمين = صوت الفيديو، يسار = صوت المكالمات.</p>
+  <div class="setsect">أدوات الغرفة</div>
+  <div id="settingsTools"></div>
+  <div class="setsect">معلومات الغرفة</div>
+  <div id="settingsInfo"></div>
   <button class="ghost mt" id="settingsClose" style="width:100%">إغلاق</button>
 </div></div>
 <div class="sheet drawer hidden" id="membersSheet"><div class="inner">
-  <div class="drawerleader" id="drawerLeader"></div>
+  <div id="membersHead">الموجودون (1)</div>
   <div id="drawerBody"></div>
+  <div id="drawerInviteRow"></div>
   <button class="ghost sheetclose" data-close="membersSheet">إغلاق</button>
 </div></div>
 <div class="sheet hidden" id="queueSheet"><div class="inner"><div class="grip"></div>
@@ -1726,28 +1768,47 @@ function renderMembers(){
   updatePrivacyUI(); renderInviteAvatars();
   const leader = members.find(m=>m.id===leaderId);
   $("leaderName").textContent = leader ? leader.name + (leader.username ? " @" + leader.username : "") : "—";
-  const dl=$("drawerLeader");
-  if(dl && leader){
-    dl.innerHTML="";
-    const avw=document.createElement("span"); avw.className="avwrap"; avw.appendChild(avatarEl(leader.name, leader.av));
-    const cr=document.createElement("span"); cr.className="crown"; cr.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M3.5 18.5h17L19.2 8.2l-5 3.8L12 5.4 9.8 12l-5-3.8z"/></svg>'; avw.appendChild(cr);
-    const info=document.createElement("div");
-    const b=document.createElement("b"); b.textContent=leader.name;
-    const u=document.createElement("div"); u.className="sub";
-    u.textContent=(leader.username?"@"+leader.username+" ":"")+"🇮🇶 · قائد الغرفة";
-    info.append(b,u); dl.append(avw, info);
-  }
+  const mh=$("membersHead");
+  if(mh) mh.textContent="الموجودون ("+(members.length||1)+")";
   $("roomTypePill").textContent = roomTypeLabel(roomType);
   $("voiceModeBox").classList.toggle("hidden", leaderId!==clientId);
   ["All","Leader","None"].forEach(k=>$("vm"+k).classList.toggle("act", voiceMode===k.toLowerCase()));
   const box = $("members"); box.innerHTML="";
+  const svgIc=p=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
   members.forEach(m=>{
     const d=document.createElement("div"); d.className="member";
+    const avw=document.createElement("span"); avw.className="mavwrap";
+    avw.appendChild(avatarEl(m.name, m.av));
+    const dot=document.createElement("span"); dot.className="ondot"; avw.appendChild(dot);
     const g=document.createElement("span"); g.className="grow";
-    g.textContent = (m.id===leaderId?"👑 ":"") + m.name + (m.username?" @"+m.username:"") + (m.id===clientId?" (أنت)":"") + (m.id===ownerId && m.id!==leaderId?" · القائد الأصلي":"");
-    d.append(avatarEl(m.name, m.av), g);
+    const nm=document.createElement("span"); nm.className="mname";
+    if(m.id===leaderId){ const cr=document.createElement("span"); cr.className="crown";
+      cr.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M3.5 18.5h17L19.2 8.2l-5 3.8L12 5.4 9.8 12l-5-3.8z"/></svg>';
+      nm.appendChild(cr); }
+    const nt=document.createElement("span");
+    nt.textContent=m.name + (m.id===clientId?" (أنت)":"") + (m.id===ownerId && m.id!==leaderId?" · القائد الأصلي":"");
+    nm.appendChild(nt);
+    const sub=document.createElement("div"); sub.className="msub";
+    sub.textContent=(m.username?"@"+m.username+" ":"")+"🇮🇶";
+    g.append(nm,sub);
+    d.append(avw, g);
+    if(m.id!==clientId && m.username && !myFriends().some(f=>f.username===m.username)){
+      const b=document.createElement("button"); b.className="micon addfr"; b.title="إضافة صديق"; b.setAttribute("aria-label","إضافة صديق");
+      b.innerHTML=svgIc('<circle cx="10" cy="8" r="3.6"/><path d="M4 20c.4-3.4 2.9-5.2 6-5.2 1.4 0 2.7.4 3.7 1.1M18.5 14.5v6M15.5 17.5h6"/>');
+      b.onclick=()=>{ const f=myFriends().filter(x=>x.username!==m.username);
+        f.unshift({username:m.username,name:m.name||""}); saveFriends(f); renderFriends(); renderMembers();
+        toast("أُضيف @"+m.username+" لأصدقائك"); };
+      d.appendChild(b);
+    }
+    if(m.id!==clientId && m.username){
+      const b=document.createElement("button"); b.className="micon blockfr"; b.title="حظر"; b.setAttribute("aria-label","حظر");
+      b.innerHTML=svgIc('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>');
+      b.onclick=()=>{ if(window.zayloBlock) zayloBlock(m.username,m.name); };
+      d.appendChild(b);
+    }
     if(leaderId===clientId && m.id!==clientId && m.id!==ownerId){
-      const b=document.createElement("button"); b.className="ghost"; b.textContent="طرد 🚫";
+      const b=document.createElement("button"); b.className="micon"; b.title="طرد"; b.setAttribute("aria-label","طرد "+m.name);
+      b.innerHTML=svgIc('<path d="M5 5l14 14M19 5L5 19"/>');
       b.onclick=()=>kickMember(m.id, m.name);
       d.appendChild(b);
     }
@@ -1759,7 +1820,7 @@ function renderMembers(){
       if(!v) return;
       const d=document.createElement("div"); d.className="member";
       const g=document.createElement("span"); g.className="grow";
-      g.textContent="🚫 مطرود: "+(v.name||id);
+      g.textContent="مطرود: "+(v.name||id);
       const b=document.createElement("button"); b.className="ghost"; b.textContent="رفع الطرد";
       b.onclick=()=>{ delete kickedMap[id]; fbDelete("/rooms/"+room+"/kicked/"+id); renderMembers(); toast("رُفع الطرد — يقدر يدخل من جديد"); };
       d.append(g,b); bb.appendChild(d);
@@ -1963,10 +2024,15 @@ $("webExternalBtn").onclick = ()=>{
   if(!url){ toast("لا يوجد رابط بعد"); return; }
   window.open(url, "_blank", "noopener");
 };
-/* متصفح Google: بحث خارجي (يمنع التضمين) + لصق رابط يُشغَّل بالغرفة */
+/* متصفح Google داخل zaylo (igu=1 + بدائل) + لصق رابط يُشغَّل بالغرفة */
 function googleSearchUrl(q){ return "https://www.google.com/search?q=" + encodeURIComponent(q); }
 $("googleSearchBtn").onclick = ()=>{
   const q = $("googleQ").value.trim();
+  if(window.__zayloSrcBrowser && window.__zayloSrcBrowser.screens.google){
+    $("sourceSheet").classList.add("hidden");
+    window.__zayloSrcBrowser.screens.google(q);
+    return;
+  }
   if(!q){ toast("اكتب شنو تريد تبحث عنه"); $("googleQ").focus(); return; }
   window.open(googleSearchUrl(q), "_blank", "noopener");
 };
@@ -2785,7 +2851,7 @@ document.querySelectorAll("#tabCreate [data-src]").forEach(b=>{
 
 /* ---------- شريط أدوات الغرفة ---------- */
 $("toolInviteBtn").onclick=()=>{ renderRoomFriends(); $("invitePanel").classList.toggle("hidden"); };
-$("toolAddBtn").onclick=()=>{ switchTab("create"); toast(leaderId===clientId ? "➕ اختر فيديو ويُشغَّل عند الجميع" : "➕ اختر فيديو ويُضاف لقائمة التشغيل ليصوّت عليه الأعضاء"); };
+$("toolAddBtn").onclick=()=>{ $("settingsSheet").classList.add("hidden"); switchTab("create"); toast(leaderId===clientId ? "➕ اختر فيديو ويُشغَّل عند الجميع" : "➕ اختر فيديو ويُضاف لقائمة التشغيل ليصوّت عليه الأعضاء"); };
 function renderRoomFriends(){
   const box=$("roomFriends"); box.innerHTML="";
   const f=myFriends();
@@ -2841,8 +2907,8 @@ document.querySelectorAll("#srcGrid [data-tile]").forEach(b=>{
     }catch(_){ $("searchStatus").innerHTML='<p class="sub mt">⚠️ تعذّر جلب اللايف الآن — ابحث بالأعلى أو الصق رابط البث بالأسفل.</p>'; }
   };
 });
-$("toolStickerBtn").onclick=()=>openSheet("stickerSheet");
-$("toolQueueBtn").onclick=()=>openSheet("queueSheet");
+$("toolStickerBtn").onclick=()=>{ $("settingsSheet").classList.add("hidden"); openSheet("stickerSheet"); };
+$("toolQueueBtn").onclick=()=>{ $("settingsSheet").classList.add("hidden"); openSheet("queueSheet"); };
 
 /* تحديث تلقائي للخلاصة */
 setInterval(()=>{ if(curTab==="home" && !room){ loadPublicRooms(); renderFriendsLive(); } $("fabCreate").classList.toggle("hidden", !!room); }, 20000);
@@ -2929,11 +2995,16 @@ function renderAvatarPicker(){
   (function arrangeRoom(){
     const rc=$("roomCard");
     const move=(parent, els)=>els.forEach(el=>{ if(el) parent.appendChild(el); });
-    /* درج الأعضاء: القائد + الأعضاء + دعوة الأصدقاء + معلومات الغرفة */
+    /* درج الأعضاء: الموجودون فقط + صف دعوة بالأسفل — كل الخيارات بالإعدادات */
     const memberLabel=[...rc.querySelectorAll("label")].find(l=>l.textContent.includes("أعضاء الغرفة"));
-    move($("drawerBody"), [memberLabel,$("members"),$("bannedBox"),$("voiceModeBox"),
-      document.querySelector(".inviterow"), document.querySelector(".toolbar"),
-      $("invitePanel"), rc.querySelector(".bar")]);
+    if(memberLabel) memberLabel.style.display="none";
+    const promo=document.querySelector(".inviterow");
+    if(promo) promo.style.display="none";
+    move($("drawerBody"), [$("members")]);
+    move($("settingsTools"), [$("voiceModeBox"), document.querySelector(".toolbar"),
+      $("invitePanel"), $("bannedBox")]);
+    move($("settingsInfo"), [rc.querySelector(".bar")]);
+    move($("drawerInviteRow"), [$("inviteBtn"), $("copyBtn")]);
     /* ورقة المصدر */
     const srcLabel=[...rc.querySelectorAll("label")].find(l=>l.textContent.includes("مصدر المشاهدة"));
     move($("sourceBody"), [srcLabel,document.querySelector(".srcseg"),$("sourceNote"),
@@ -3535,23 +3606,7 @@ refreshTopAvatar();
       localStorage.setItem("sahra-biggest-room",String(members.length));
     members.forEach(noteRecent);
     const rows=$("members").children;
-    members.forEach((m,i)=>{
-      const d=rows[i]; if(!d || m.id===clientId) return;
-      const g=d.querySelector(".grow");
-      if(g && !g.dataset.flagged){ g.dataset.flagged=1; g.textContent+=" 🇮🇶"; }
-      if(m.username && !myFriends().some(f=>f.username===m.username) && !d.querySelector(".addfr")){
-        const b=document.createElement("button"); b.className="ghost addfr"; b.textContent="إضافة";
-        b.onclick=()=>{ const f=myFriends().filter(x=>x.username!==m.username);
-          f.unshift({username:m.username,name:m.name||""}); saveFriends(f); renderFriends(); renderMembers();
-          toast("أُضيف @"+m.username+" لأصدقائك"); };
-        d.appendChild(b);
-      }
-      if(m.username && !d.querySelector(".blockfr")){
-        const b=document.createElement("button"); b.className="ghost blockfr"; b.textContent="حظر";
-        b.onclick=()=>zayloBlock(m.username,m.name);
-        d.appendChild(b);
-      }
-    });
+    /* صفوف الأعضاء النظيفة (أيقونات إضافة/حظر/طرد) يرسمها renderMembers الأساسي */
   };
 
   /* --- 5) إعدادات بقائمة مثل الفيديو --- */
@@ -3562,7 +3617,7 @@ refreshTopAvatar();
   list.innerHTML=
     '<button type="button" class="setrow" id="setModeRow"><span class="grow"><b>التشغيل</b><small id="setModeDesc"></small></span><span class="val" id="setModeVal"></span><span class="chev">‹</span></button>'
     +'<button type="button" class="setrow" id="setPrivRow"><span class="grow"><b>الخصوصية</b><small>من يقدر ينضم إلى هذه الغرفة؟</small></span><span class="val" id="setPrivVal"></span><span class="chev">‹</span></button>'
-    +'<button type="button" class="setrow" id="setVoiceRow"><span class="grow"><b>الدردشة الصوتية</b><small id="setVoiceDesc"></small></span><span class="val" id="setVoiceVal"></span><span class="chev">‹</span></button>';
+    +'<button type="button" class="setrow" id="setVoiceRow"><span class="grow"><b>صلاحية المايك</b><small id="setVoiceDesc"></small></span><span class="val" id="setVoiceVal"></span><span class="chev">‹</span></button>';
   const note=$("settingsLeaderNote");
   note.after(list);
   $("modeRow").style.display="none"; $("modeNote").style.display="none"; $("privRow2").style.display="none";
@@ -3587,7 +3642,12 @@ refreshTopAvatar();
     const btn=document.querySelector('#privRow2 button[data-priv="'+next+'"]'); if(btn) btn.click();
     setTimeout(updateSettingsUI,350);
   };
-  $("setVoiceRow").onclick=()=>{ $("togVoice").click(); setTimeout(updateSettingsUI,350); };
+  $("setVoiceRow").onclick=()=>{
+    const order=["all","leader","none"];
+    const next=order[(order.indexOf(voiceMode)+1)%order.length];
+    $({all:"vmAll",leader:"vmLeader",none:"vmNone"}[next]).click();
+    setTimeout(updateSettingsUI,350);
+  };
 
   /* --- مغادرة بتأكيد --- */
   $("roomClose").onclick=()=>{ if(room) $("leaveDlg").classList.remove("hidden"); else leaveRoom(); };
@@ -4103,20 +4163,168 @@ refreshTopAvatar();
       body.appendChild(g); body.scrollTop=0;
     });
   }
-  function screenGoogle(){
+  /* ---------- Google: تصفح فعلي داخل zaylo + فيديوهات للغرفة ---------- */
+  const GB_ENGINES=[
+    {name:"Google", url:q=>"https://www.google.com/search?igu=1&q="+encodeURIComponent(q)},
+    {name:"Bing", url:q=>"https://www.bing.com/search?q="+encodeURIComponent(q)},
+    {name:"DuckDuckGo", url:q=>"https://html.duckduckgo.com/html/?q="+encodeURIComponent(q)}
+  ];
+  let gbState=null;
+  function gbTabs(active,query){
+    const pills=el("div","sb-pills gb-tabs");
+    [["browse","تصفح Google"],["videos","فيديوهات للغرفة"]].forEach(([k,label])=>{
+      const b=el("button",k===active?"act":"",label); b.type="button";
+      b.onclick=()=>screenGoogle(query||"",k);
+      pills.appendChild(b);
+    });
+    return pills;
+  }
+  function screenGoogle(initialQuery,tab){
+    tab=tab||"browse";
     openBrowser("google","Google","https://www.google.com");
+    if(tab==="videos"){ screenGoogleVideos(initialQuery||""); return; }
+    body.classList.add("gbflush");
     body.innerHTML="";
-    const wrap=el("div","sb-google");
+    body.appendChild(gbTabs("browse",initialQuery||""));
+    const addr=el("div","gb-addr");
+    const back=el("button"); back.type="button"; back.title="رجوع"; back.setAttribute("aria-label","رجوع");
+    back.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>';
+    const inp=el("input"); inp.placeholder="ابحث في Google أو اكتب رابط موقع…";
+    inp.maxLength=300; inp.setAttribute("enterkeyhint","go"); inp.autocomplete="off";
+    if(initialQuery) inp.value=initialQuery;
+    const go=el("button","gb-go","اذهب"); go.type="button";
+    addr.append(back,inp,go);
+    body.appendChild(addr);
+    const wrap=el("div","gb-wrap");
+    const frame=el("iframe","gb-frame");
+    frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms allow-popups allow-presentation");
+    frame.setAttribute("allow","autoplay; encrypted-media; fullscreen; picture-in-picture");
+    frame.setAttribute("referrerpolicy","no-referrer");
+    const load=el("div","gb-load");
+    load.append(el("div","sb-dot"), el("div",null,"جارٍ فتح Google…"));
+    wrap.append(frame,load);
+    body.appendChild(wrap);
+    const bar=el("div","gb-bar");
+    const barTxt=el("span","grow","رابط يوتيوب؟ الصقه بشريط العنوان ويُشغَّل بالغرفة.");
+    const alt=el("button",null,"ما ظهر شي؟ محرك ثاني"); alt.type="button";
+    bar.append(barTxt,alt);
+    body.appendChild(bar);
+
+    gbState={engine:0,query:"",history:[],timer:null,loaded:false};
+    const st=gbState;
+    function setLoading(txt){
+      load.style.display="flex";
+      load.lastChild.textContent=txt;
+    }
+    function hideLoading(){ load.style.display="none"; }
+    function nativeFallback(){
+      clearTimeout(st.timer);
+      wrap.innerHTML="";
+      const nat=el("div","gb-native");
+      nat.style.cssText="height:100%;background:transparent";
+      const e=el("div","sb-err");
+      e.appendChild(el("div",null,"محركات البحث منعت التضمين هنا — هذي نتائج فيديو تشتغل بغرفتك، أو افتح Google خارجياً من زر ↗ بالأعلى."));
+      nat.appendChild(e);
+      const g=el("div","sb-grid2");
+      nat.appendChild(g);
+      wrap.appendChild(nat);
+      barTxt.textContent="التصفح المضمّن محظور من المحركات — النتائج هنا للغرفة.";
+      alt.style.display="none";
+      const q=st.query;
+      if(q) fetchSearch(q).then(items=>{
+        if(curScreen!=="google" || gbState!==st) return;
+        items.slice(0,12).forEach(v=>g.appendChild(videoCard(v)));
+        if(!items.length) e.firstChild.textContent="لا نتائج فيديو — افتح Google خارجياً من زر ↗ بالأعلى.";
+      }).catch(()=>{});
+    }
+    function advance(){
+      if(curScreen!=="google" || gbState!==st) return;
+      st.engine++;
+      if(st.engine>=GB_ENGINES.length){ nativeFallback(); return; }
+      loadEngine();
+    }
+    function armTimer(){
+      clearTimeout(st.timer); st.loaded=false;
+      st.timer=setTimeout(()=>{ if(!st.loaded) advance(); },4000);
+    }
+    function loadEngine(){
+      const eng=GB_ENGINES[st.engine];
+      curExternal="https://www.google.com/search?q="+encodeURIComponent(st.query);
+      setLoading("جارٍ فتح "+eng.name+"…");
+      barTxt.textContent="المحرك: "+eng.name+" — رابط يوتيوب يُشغَّل بالغرفة.";
+      alt.style.display="";
+      frame.src=eng.url(st.query);
+      armTimer();
+    }
+    function navigate(raw,push){
+      const txt=(raw||"").trim();
+      if(!txt){ inp.focus(); return; }
+      const vid=ytId(txt);
+      if(vid){ pickVideo(vid,"غرفة مشاهدة 🍿"); return; }
+      const isUrl=/^https?:\/\//i.test(txt) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(txt);
+      if(push!==false && st.query) st.history.push(st.query);
+      if(isUrl){
+        const url=cleanWebUrl(/^https?:\/\//i.test(txt)?txt:"https://"+txt);
+        if(!url){ toast("رابط غير صحيح"); return; }
+        st.query=url; st.engine=GB_ENGINES.length; /* رابط مباشر: بلا سلسلة محركات */
+        curExternal=url;
+        setLoading("جارٍ فتح الموقع…");
+        barTxt.textContent="موقع مباشر — إن ظهر فارغاً فهو يمنع التضمين، افتحه من ↗ بالأعلى.";
+        alt.style.display="none";
+        frame.src=url;
+        clearTimeout(st.timer); st.loaded=false;
+        st.timer=setTimeout(()=>{ if(!st.loaded) hideLoading(); },4000);
+        return;
+      }
+      st.query=txt; st.engine=0;
+      loadEngine();
+    }
+    frame.addEventListener("load",()=>{
+      if(gbState!==st) return;
+      let blank=false;
+      try{ blank = frame.contentWindow.location.href==="about:blank"; }catch(_){ blank=false; }
+      if(blank && frame.src && !frame.src.startsWith("about:")){ advance(); return; }
+      st.loaded=true; clearTimeout(st.timer); hideLoading();
+    });
+    alt.onclick=()=>advance();
+    go.onclick=()=>navigate(inp.value);
+    inp.addEventListener("keydown",e=>{ if(e.key==="Enter") navigate(inp.value); });
+    back.onclick=()=>{
+      const prev=st.history.pop();
+      if(prev){ inp.value=prev; navigate(prev,false); return; }
+      try{ frame.contentWindow.history.back(); }catch(_){ closeBrowser(); }
+    };
+    st.navigate=navigate; st.advance=advance;
+    if(initialQuery) navigate(initialQuery,false);
+    else{
+      /* صفحة Google الرئيسية بنفس وضع التضمين */
+      st.query=""; st.engine=0;
+      curExternal="https://www.google.com";
+      setLoading("جارٍ فتح Google…");
+      frame.src="https://www.google.com/?igu=1";
+      clearTimeout(st.timer); st.loaded=false;
+      st.timer=setTimeout(()=>{ if(!st.loaded){ inp.focus(); hideLoading();
+        barTxt.textContent="اكتب بحثك بالأعلى وتصفّح هنا داخل zaylo."; } },4000);
+      setTimeout(()=>{ if(curScreen==="google" && gbState===st) inp.focus(); },350);
+    }
+  }
+  function screenGoogleVideos(initialQuery){
+    body.classList.remove("gbflush");
+    body.innerHTML="";
+    body.appendChild(gbTabs("videos",initialQuery||""));
+    const wrap=el("div","sb-google"); wrap.style.paddingTop="2dvh";
     const logo=el("div","sb-glogo");
     [["G","#4285F4"],["o","#EA4335"],["o","#FBBC05"],["g","#4285F4"],["l","#34A853"],["e","#EA4335"]]
-      .forEach(([ch,c])=>{ const s=el("span",null,ch); s.style.color=c; logo.appendChild(s); });
+      .forEach(([ch,c])=>{ const sp=el("span",null,ch); sp.style.color=c; logo.appendChild(sp); });
     wrap.appendChild(logo);
     const pill=el("div","sb-gpill");
     const inp=el("input"); inp.placeholder="Search"; inp.maxLength=120; inp.setAttribute("enterkeyhint","search");
+    if(initialQuery) inp.value=initialQuery;
     const btn=el("button",null,"🔍"); btn.type="button"; btn.setAttribute("aria-label","بحث");
     const results=el("div"); results.style.marginTop="22px";
     const go=()=>{
       const q=inp.value.trim(); if(!q){ inp.focus(); return; }
+      const vid=ytId(q); if(vid){ pickVideo(vid,"غرفة مشاهدة 🍿"); return; }
       curExternal="https://www.google.com/search?q="+encodeURIComponent(q);
       results.innerHTML=""; results.appendChild(skeleton(true));
       const cached=getCache("search:"+q.toLowerCase());
@@ -4126,24 +4334,21 @@ refreshTopAvatar();
         const g=el("div","sb-grid2");
         items.forEach(v=>g.appendChild(videoCard(v)));
         results.appendChild(g);
-        const ext=el("button","ghost","فتح في Google ↗"); ext.type="button";
-        ext.style.cssText="border-radius:999px;padding:13px 30px;margin:18px auto 0;display:block";
-        ext.onclick=()=>window.open(curExternal,"_blank","noopener");
-        results.appendChild(ext);
       };
       if(cached && cached.length) render(cached);
       fetchSearch(q).then(items=>{ if(items.length){ setCache("search:"+q.toLowerCase(),items); render(items); }
-        else if(!cached) results.innerHTML='<div class="sb-err">لا نتائج فيديو — افتح البحث في Google من الأعلى ↗</div>'; })
-      .catch(()=>{ if(!cached) results.innerHTML='<div class="sb-err">تعذّر البحث هنا — افتحه في Google من الأعلى ↗</div>'; });
+        else if(!cached) results.innerHTML='<div class="sb-err">لا نتائج فيديو — جرّب تبويب «تصفح Google».</div>'; })
+      .catch(()=>{ if(!cached) results.innerHTML='<div class="sb-err">تعذّر البحث هنا — جرّب تبويب «تصفح Google».</div>'; });
     };
     btn.onclick=go;
     inp.addEventListener("keydown",e=>{ if(e.key==="Enter") go(); });
     pill.append(inp,btn);
     wrap.appendChild(pill);
-    wrap.appendChild(el("p","sb-gnote","لا يعمل الويب مع كل مقطع فيديو — Google يمنع فتحه داخل التطبيقات، فالبحث هنا يعرض نتائج فيديو تشتغل بغرفتك مباشرة، وتقدر تفتح Google نفسه من زر ↗ بالأعلى."));
+    wrap.appendChild(el("p","sb-gnote","نتائج فيديو تشتغل بغرفتك مباشرة — وللتصفح الكامل روح لتبويب «تصفح Google»."));
     wrap.appendChild(pasteRow());
     wrap.appendChild(results);
     body.appendChild(wrap);
+    if(initialQuery) go();
   }
   function screenDrivePhotos(kind){
     const isDrive=kind==="drive";
@@ -4439,7 +4644,7 @@ refreshTopAvatar();
     screens:{youtube:screenYouTube,live:screenLive,karaoke:screenKaraoke,dj:screenDJ,
       playlist:()=>screenPlaylist("youtube"),google:screenGoogle,likes:()=>screenLocal("likes"),
       history:()=>screenLocal("history"),twitch:screenTwitch,soundcloud:()=>screenSoundCloud(false),
-      external:screenExternal}};
+      external:screenExternal},googleState:()=>gbState};
 })();
 
 </script>
