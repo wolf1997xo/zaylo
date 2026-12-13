@@ -1,6 +1,6 @@
 // عامل خدمة: الكاش أولاً لفتح فوري، والتحديث بالخلفية (stale-while-revalidate)
 // v24: تثبيت يتجاوز كاش HTTP، تفعيل فوري + إشعار الصفحات حتى تُعيد التحميل تلقائياً
-const CACHE = "zaylo-v27";
+const CACHE = "zaylo-v28";
 const ASSETS = ["./", "index.html", "manifest.json"];
 
 self.addEventListener("install", e => {

@@ -374,6 +374,11 @@
   #members .micon{background:none;border:0;color:#fff;padding:7px;flex:0 0 auto;opacity:.92}
   #members .micon .ic{width:21px;height:21px}
   #members .micon:active{opacity:.55}
+  #members .micon.act{color:#ff5b74;background:rgba(255,60,90,.16);border-radius:10px}
+  #members .micon.crownbtn{color:#ffd54a}
+  #pttBtn.muted-leader{opacity:.45;filter:grayscale(1)}
+  #pttBtn.muted-leader::after{content:"🔇"}
+  .ctl-off{opacity:.45;pointer-events:none}
   #drawerInviteRow{margin-top:auto;padding-top:16px;display:flex;gap:10px}
   #drawerInviteRow button{flex:1;padding:14px 8px;font-size:15px;border-radius:14px}
   #settingsTools .toolbar{flex-wrap:wrap}
@@ -1094,6 +1099,7 @@
     <button type="button" data-mode="direct"><span class="ic">▶️</span>تشغيل مباشر</button>
     <button type="button" data-mode="auto"><span class="ic">⏩</span>التشغيل التلقائي</button>
     <button type="button" data-mode="leader"><span class="ic">👑</span>اختيار المسؤول</button>
+    <button type="button" data-mode="fixed"><span class="ic">🔒</span>ثابت — القائد فقط</button>
   </div>
   <p class="sub" id="modeNote"></p>
   <div class="privrow" id="privRow2" style="border-radius:16px">
@@ -1109,6 +1115,10 @@
   <div class="togrow"><span class="grow">مشغل فيديو عائم<small>نافذة عائمة إن دعمها متصفحك</small></span><button class="switch" id="togFloat"><i></i></button></div>
   <div class="togrow"><span>🔊</span><input type="range" id="volBalance" min="0" max="100" value="80" style="flex:1"><span>📞</span></div>
   <p class="sub">توازن الصوت: يمين = صوت الفيديو، يسار = صوت المكالمات.</p>
+  <div class="setsect">صلاحيات القائد 👑</div>
+  <p class="sub" id="leaderPowersNote">الخصوصية (خاصة/عامة) ووضع التشغيل (تلقائي/ثابت) من القائمة أعلاه — وتسليم القيادة والكتم والطرد من درج الموجودين 👥.</p>
+  <div class="togrow"><span class="grow">كتم الكل<small id="muteAllNote">يكتم مايك كل الأعضاء عدا القائد</small></span><button class="switch" id="togMuteAll"><i></i></button></div>
+  <div class="togrow"><span class="grow">دعوة صديق<small>رابط دعوة يدخل به مباشرة للغرفة</small></span><button class="ghost" id="leaderInviteBtn" style="padding:8px 18px;border-radius:999px">دعوة 📨</button></div>
   <div class="setsect">أدوات الغرفة</div>
   <div id="settingsTools"></div>
   <div class="setsect">معلومات الغرفة</div>
@@ -1232,6 +1242,7 @@ let currentFileUrl = "";
 let myAvatar = localStorage.getItem("sahra-avatar") || "";
 let voiceMode = "all";
 let roomPrivacy = "private", playbackMode = "vote";
+let metaLeaderId = "", mutedMap = {}, chatMutedMap = {}, muteAll = false; /* صلاحيات القائد: قيادة مُسلَّمة + كتم */
 let roomSettings = {skipAds:false, adultBlock:localStorage.getItem("sahra-adult-hide")==="1", autoTranslate:false, floating:false, volBalance:80};
 let adultBlockOn = roomSettings.adultBlock;
 let extService = {name:"Netflix", url:"https://www.netflix.com"};
@@ -1488,11 +1499,11 @@ function sysInvite(){
   sysScroll();
 }
 function sysAdminNotice(){
-  if(adminNoticeShown || playbackMode!=="admin") return;
+  if(adminNoticeShown || (playbackMode!=="admin" && playbackMode!=="leader" && playbackMode!=="fixed")) return;
   adminNoticeShown = true;
   const d=document.createElement("div"); d.className="sysmsg adminnote";
   d.innerHTML = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M3.5 18.5h17L19.2 8.2l-5 3.8L12 5.4 9.8 12l-5-3.8z"/></svg>';
-  const t=document.createElement("span"); t.textContent="يمكن للمسؤول فقط اختيار الفيديوهات";
+  const t=document.createElement("span"); t.textContent = playbackMode==="fixed" ? "التشغيل ثابت — القائد وحده يتحكم بالفيديو" : "يمكن للمسؤول فقط اختيار الفيديوهات";
   d.appendChild(t);
   $("chat").appendChild(d); sysScroll();
 }
@@ -1504,6 +1515,7 @@ function updateReplyChip(){
 }
 function sendChat(text, kind){
   if(!text.trim() || !room) return;
+  if(isChatMuted(clientId)){ toast("💬🔇 القائد كتم دردشتك في هذه الغرفة"); return; }
   const m = {name:myName, username:myUsername, av:myAvatar, text:text.trim(), by:clientId, at:Date.now(), kind:kind||"msg", cid:clientId+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)};
   if(replyTo && (!kind || kind==="msg")){ m.reply=replyTo; replyTo=null; updateReplyChip(); }
   const el=addMsg(m); if(el) el.classList.add("sending");
@@ -1785,12 +1797,63 @@ function updatePublicIndex(){
       ownerUsername:(own.hideUser ? "" : (own.username||"")), count:members.length, videoId:currentVideo||"", src:currentSource, updatedAt:Date.now()});
   }
 }
+function isVoiceMuted(id){ return id!==leaderId && (muteAll || !!mutedMap[id]); }
+function isChatMuted(id){ return id!==leaderId && !!chatMutedMap[id]; }
+function applyMuteUI(){
+  const btn=$("pttBtn"); if(!btn) return;
+  const mine=isVoiceMuted(clientId);
+  btn.classList.toggle("muted-leader", mine);
+  btn.title = mine ? "القائد كتم صوتك" : "اضغط وتكلم";
+  if(mine && pttActive) pttStop();
+  document.querySelectorAll("audio[id^=voice-]").forEach(a=>{
+    a.muted = isVoiceMuted(a.id.slice(6));
+  });
+  updateVoiceNote();
+}
+function applyPlaybackUI(){
+  const fixedOff = playbackMode==="fixed" && leaderId!==clientId;
+  ["playBtn","pauseBtn","syncBtn","nextBtn","playNextBtn"].forEach(id=>{
+    const el=$(id); if(el){ el.classList.toggle("ctl-off", fixedOff); el.title = fixedOff ? "التشغيل ثابت — القائد وحده يتحكم" : ""; }
+  });
+}
 function computeLeader(){
   const present = members.filter(m=>Date.now()-m.at < 20000)
     .sort((a,b)=>(a.joinedAt-b.joinedAt) || String(a.id).localeCompare(String(b.id)));
   members = present;
-  leaderId = present.some(m=>m.id===ownerId) ? ownerId : (present.length ? present[0].id : "");
+  if(metaLeaderId && present.some(m=>m.id===metaLeaderId)) leaderId = metaLeaderId; /* قيادة مُسلَّمة تثبت */
+  else if(metaLeaderId) leaderId = present.length ? present[0].id : ""; /* القائد المُسلَّم له غادر: الأقدم، والأصلي لا يسرقها */
+  else leaderId = present.some(m=>m.id===ownerId) ? ownerId : (present.length ? present[0].id : "");
+  renderMembers(); applyMuteUI(); applyPlaybackUI();
+}
+async function transferLeadership(m){
+  if(leaderId!==clientId){ toast("تسليم القيادة صلاحية القائد 👑 فقط"); return; }
+  if(!confirm("تسليم قيادة الغرفة إلى "+m.name+(m.username?" @"+m.username:"")+"؟\nيصير هو القائد بكل الصلاحيات وتصير أنت عضواً.")) return;
+  metaLeaderId = m.id;
+  await saveMeta({leaderId:m.id, leaderName:m.name});
+  computeLeader(); updateSettingsUI();
+  sendChat("👑 صار "+(m.username?"@"+m.username:m.name)+" قائد الغرفة");
+  toast("سلّمت القيادة إلى "+m.name+" 👑");
+}
+async function toggleMuteMember(m){
+  if(leaderId!==clientId){ toast("الكتم صلاحية القائد 👑 فقط"); return; }
+  if(mutedMap[m.id]) delete mutedMap[m.id]; else mutedMap[m.id]=true;
+  await saveMeta({muted:mutedMap});
+  applyMuteUI(); renderMembers();
+  sendChat(mutedMap[m.id] ? "🔇 القائد كتم صوت "+(m.username?"@"+m.username:m.name) : "🎙️ القائد ألغى كتم "+(m.username?"@"+m.username:m.name));
+}
+async function toggleChatMuteMember(m){
+  if(leaderId!==clientId){ toast("كتم الدردشة صلاحية القائد 👑 فقط"); return; }
+  if(chatMutedMap[m.id]) delete chatMutedMap[m.id]; else chatMutedMap[m.id]=true;
+  await saveMeta({chatMuted:chatMutedMap});
   renderMembers();
+  sendChat(chatMutedMap[m.id] ? "💬🔇 القائد كتم دردشة "+(m.username?"@"+m.username:m.name) : "💬 القائد ألغى كتم دردشة "+(m.username?"@"+m.username:m.name));
+}
+async function toggleMuteAll(){
+  if(leaderId!==clientId){ toast("كتم الكل صلاحية القائد 👑 فقط"); updateSettingsUI(); return; }
+  muteAll = !muteAll;
+  await saveMeta({muteAll});
+  applyMuteUI(); renderMembers(); updateSettingsUI();
+  sendChat(muteAll ? "🔇 القائد كتم صوت الكل" : "🎙️ القائد ألغى كتم الكل");
 }
 function renderMembers(){
   $("presence").textContent = members.length || 1;
@@ -1836,11 +1899,14 @@ function renderMembers(){
       b.onclick=()=>{ if(window.zayloBlock) zayloBlock(m.username,m.name); };
       d.appendChild(b);
     }
-    if(leaderId===clientId && m.id!==clientId && m.id!==ownerId){
-      const b=document.createElement("button"); b.className="micon"; b.title="طرد"; b.setAttribute("aria-label","طرد "+m.name);
-      b.innerHTML=svgIc('<path d="M5 5l14 14M19 5L5 19"/>');
-      b.onclick=()=>kickMember(m.id, m.name);
-      d.appendChild(b);
+    if(isVoiceMuted(m.id)){ const t=document.createElement("span"); t.className="msub"; t.textContent=" 🔇 مكتوم"; sub.appendChild(t); }
+    if(leaderId===clientId && m.id!==clientId){
+      const mk=(cls,title,path,fn)=>{ const b=document.createElement("button"); b.className="micon "+cls; b.title=title; b.setAttribute("aria-label",title+" "+m.name);
+        b.innerHTML=svgIc(path); b.onclick=fn; d.appendChild(b); };
+      mk("crownbtn","تسليم القيادة 👑",'<path d="M3.5 18.5h17L19.2 8.2l-5 3.8L12 5.4 9.8 12l-5-3.8z"/>',()=>transferLeadership(m));
+      mk(mutedMap[m.id]?"act":"","كتم الصوت",'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/>',()=>toggleMuteMember(m));
+      mk(chatMutedMap[m.id]?"act":"","كتم الدردشة",'<path d="M4 5h16v11H9l-5 4z"/><path d="M4 4l16 16"/>',()=>toggleChatMuteMember(m));
+      mk("","طرد",'<path d="M5 5l14 14M19 5L5 19"/>',()=>kickMember(m.id, m.name));
     }
     box.appendChild(d);
   });
@@ -1864,6 +1930,7 @@ function kickMember(id, name){
   fbDelete("/rooms/"+room+"/presence/"+id);
   members = members.filter(m=>m.id!==id);
   computeLeader();
+  sendChat("🚫 طُرد "+name+" من الغرفة");
   toast("طُرد " + name + " من الغرفة 🚫");
 }
 
@@ -2387,6 +2454,7 @@ function renderQueue(){
 }
 $("queueAddBtn").onclick = ()=>{
   if(!room){ toast("ادخل غرفة أولاً"); return; }
+  if(playbackMode==="fixed" && leaderId!==clientId){ toast("🔒 التشغيل ثابت — القائد وحده يختار الفيديوهات"); return; }
   const id=ytId($("queueUrl").value);
   if(!id){ toast("رابط يوتيوب غير صحيح"); return; }
   const item={videoId:id, by:clientId, name:myName, username:myUsername, at:Date.now()};
@@ -2467,6 +2535,7 @@ async function pttStart(e){
   pttHeld = true;
   if(pttActive) return;
   if(!room){ toast("ادخل غرفة أولاً"); return; }
+  if(isVoiceMuted(clientId)){ toast("🔇 القائد كتم صوتك — اكتب بالدردشة"); return; }
   if(voiceMode==="none" && leaderId!==clientId){ toast("🔇 القائد قفل المايك في هذه الغرفة"); return; }
   if(voiceMode==="leader" && leaderId!==clientId){ toast("🎙️ المايك للقائد فقط في هذه الغرفة — اكتب بالدردشة"); return; }
   if(!online){ toast("الصوت الحي يحتاج ربط Firebase للإشارة بين الأجهزة (README)"); return; }
@@ -2523,7 +2592,7 @@ async function pttStart(e){
       pc.ontrack=ev=>{
         let au=document.getElementById("voice-"+senderId);
         if(!au){ au=document.createElement("audio"); au.id="voice-"+senderId; au.autoplay=true; document.body.appendChild(au); }
-        au.srcObject=ev.streams[0];
+        au.srcObject=ev.streams[0]; au.muted=isVoiceMuted(senderId);
       };
       pc.onicecandidate=ev=>{ if(ev.candidate) fbPost("/rooms/"+room+"/voice/"+clientId+"/"+senderId+"/iceT", ev.candidate.toJSON()); };
       { const tn=$("talkingNote"); tn.textContent="يتكلم الآن: "+(node.name||"عضو")+(node.username?" @"+node.username:""); tn.classList.add("show"); }
@@ -2581,7 +2650,7 @@ function startVoiceListener(){
       pc.ontrack=ev=>{
         let au=document.getElementById("voice-"+senderId);
         if(!au){ au=document.createElement("audio"); au.id="voice-"+senderId; au.autoplay=true; document.body.appendChild(au); }
-        au.srcObject=ev.streams[0];
+        au.srcObject=ev.streams[0]; au.muted=isVoiceMuted(senderId);
       };
       pc.onicecandidate=ev=>{ if(ev.candidate) fbPost("/rooms/"+room+"/voice/"+clientId+"/"+senderId+"/iceT", ev.candidate.toJSON()); };
       { const tn=$("talkingNote"); tn.textContent="يتكلم الآن: "+(node.name||"عضو")+(node.username?" @"+node.username:""); tn.classList.add("show"); }
@@ -2643,13 +2712,14 @@ async function join(){
   if(online){
     const [meta, kicked] = await Promise.all([fbGet("/rooms/"+room+"/meta",3500), fbGet("/rooms/"+room+"/kicked",3500)]);
     kickedMap = kicked || {};
-    if(kickedMap[clientId] && !(meta && meta.ownerId===clientId)){
+    if(kickedMap[clientId]){
       toast("🚫 أنت مطرود من هذه الغرفة — اطلب من القائد رفع الطرد"); room=""; hideRoomShell(); return;
     }
     if(meta && meta.ownerId){
       ownerId = meta.ownerId; roomType = ["public","friends"].includes(meta.type) ? meta.type : "private";
       roomTitle = meta.title || roomTitle; voiceMode = meta.voiceMode || "all";
       roomPrivacy = meta.privacy || roomType; playbackMode = meta.playbackMode || "vote";
+      metaLeaderId = meta.leaderId || ""; mutedMap = meta.muted || {}; chatMutedMap = meta.chatMuted || {}; muteAll = !!meta.muteAll;
       if(meta.settings) roomSettings = {...roomSettings, ...meta.settings};
       if(roomType==="friends" && ownerId!==clientId && !(meta.allowed||[]).includes(myUsername)){
         toast("👥 هذه غرفة أصدقاء فقط — صاحبها لم يضف يوزرك @"+myUsername+" لأصدقائه بعد"); room=""; hideRoomShell(); return;
@@ -2660,7 +2730,8 @@ async function join(){
       ownerId = clientId; roomType = chosenType; voiceMode = "all";
       const allowed = roomType==="friends" ? [...new Set([myUsername, ...myFriends().map(f=>f.username)])] : [];
       roomPrivacy = roomType; playbackMode = "vote";
-      fbPut("/rooms/"+room+"/meta", {type:roomType, privacy:roomPrivacy, playbackMode, settings:roomSettings, title:roomTitle, ownerId, ownerName:myName, allowed, voiceMode, createdAt:Date.now()});
+      metaLeaderId = ""; mutedMap = {}; chatMutedMap = {}; muteAll = false;
+      fbPut("/rooms/"+room+"/meta", {type:roomType, privacy:roomPrivacy, playbackMode, settings:roomSettings, title:roomTitle, ownerId, ownerName:myName, allowed, voiceMode, leaderId:"", muted:{}, chatMuted:{}, muteAll:false, createdAt:Date.now()});
       toast("أُنشئت غرفة "+roomTypeLabel(roomType)+" وأنت قائدها 👑"+(roomType==="friends"?" — يدخلها أصدقاؤك المضافون عندك فقط":""));
     }
   } else {
@@ -2707,13 +2778,14 @@ async function join(){
     esMeta = listen("/rooms/"+room+"/meta", meta=>{
       if(meta && meta.ownerId){ ownerId=meta.ownerId; roomType=["public","friends"].includes(meta.type)?meta.type:"private"; roomTitle=meta.title||roomTitle; voiceMode=meta.voiceMode||"all";
         roomPrivacy=meta.privacy||roomType; playbackMode=meta.playbackMode||"vote";
+        metaLeaderId=meta.leaderId||""; mutedMap=meta.muted||{}; chatMutedMap=meta.chatMuted||{}; muteAll=!!meta.muteAll;
         if(meta.settings) roomSettings={...roomSettings, ...meta.settings};
-        if(playbackMode!=="admin") adminNoticeShown=false; else sysAdminNotice();
+        if(playbackMode!=="admin" && playbackMode!=="leader" && playbackMode!=="fixed") adminNoticeShown=false; else sysAdminNotice();
         computeLeader(); updateVoiceNote(); updateSettingsUI(); }
     });
     esKicked = listen("/rooms/"+room+"/kicked", data=>{
       kickedMap = data || {};
-      if(kickedMap[clientId] && ownerId!==clientId && !forcedOut){
+      if(kickedMap[clientId] && !forcedOut){
         forcedOut = true;
         toast("🚫 طردك قائد الغرفة");
         leaveRoom();
@@ -2751,7 +2823,7 @@ function leaveRoom(){
   if(online && wasRoom){
     /* حفظ حالة الغرفة كاملة: من يفتح الدعوة متأخراً يلقاها مثل ما كانت */
     if(currentVideo && playerReady){ try{ fbPut("/rooms/"+wasRoom+"/state",{videoId:currentVideo,playing:false,time:player.getCurrentTime()||0,at:Date.now(),by:clientId,byName:myName}); }catch(_){} }
-    fbPut("/rooms/"+wasRoom+"/meta",{type:roomType,privacy:roomPrivacy,playbackMode,settings:roomSettings,title:roomTitle,ownerId,ownerName:(members.find(m=>m.id===ownerId)||{}).name||myName,voiceMode,updatedAt:Date.now()});
+    fbPut("/rooms/"+wasRoom+"/meta",{type:roomType,privacy:roomPrivacy,playbackMode,settings:roomSettings,title:roomTitle,ownerId,ownerName:(members.find(m=>m.id===ownerId)||{}).name||myName,voiceMode,leaderId:metaLeaderId,muted:mutedMap,chatMuted:chatMutedMap,muteAll,updatedAt:Date.now()});
   }
   clearInterval(window.__chatPoll);
   [esState,esChat,esPresence,esMeta,esKicked,esSource,esQueue,esVoice].forEach(es=>{ if(es) es.close(); });
@@ -2769,7 +2841,7 @@ function leaveRoom(){
     const othersFresh = members.filter(m=>m.id!==clientId && Date.now()-m.at<20000).length;
     if(wasPublic && (alone || othersFresh===0)) fbDelete("/publicRooms/"+wasRoom);
   }
-  $("stage").classList.remove("hasvideo"); room=""; currentVideo=""; members=[]; leaderId=""; kickedMap={}; voiceMode="all"; pushGlobalPresence();
+  $("stage").classList.remove("hasvideo"); room=""; currentVideo=""; members=[]; leaderId=""; kickedMap={}; voiceMode="all"; metaLeaderId=""; mutedMap={}; chatMutedMap={}; muteAll=false; pushGlobalPresence();
   $("heroBox").classList.remove("hidden");
   $("publicCard").classList.remove("hidden");
   switchTab("home");
@@ -2801,8 +2873,8 @@ $("loadBtn").onclick = ()=>{
   loadVideo(id, 0, true);
   setTimeout(()=>pushState(true), 1200);
 };
-$("playBtn").onclick = ()=>{ if(currentSource==="file"){ $("fileVideo").play().catch(()=>{}); pushFileState(true); } else if(playerReady){ player.playVideo(); pushState(true); } };
-$("pauseBtn").onclick = ()=>{ if(currentSource==="file"){ $("fileVideo").pause(); pushFileState(false); } else if(playerReady){ player.pauseVideo(); pushState(false); } };
+$("playBtn").onclick = ()=>{ if(playbackMode==="fixed" && leaderId!==clientId){ toast("🔒 التشغيل ثابت — القائد وحده يشغّل ويوقف"); return; } if(currentSource==="file"){ $("fileVideo").play().catch(()=>{}); pushFileState(true); } else if(playerReady){ player.playVideo(); pushState(true); } };
+$("pauseBtn").onclick = ()=>{ if(playbackMode==="fixed" && leaderId!==clientId){ toast("🔒 التشغيل ثابت — القائد وحده يشغّل ويوقف"); return; } if(currentSource==="file"){ $("fileVideo").pause(); pushFileState(false); } else if(playerReady){ player.pauseVideo(); pushState(false); } };
 $("syncBtn").onclick = ()=>{
   if(!online){ toast("المزامنة تحتاج ربط Firebase"); return; }
   fetch(db("/rooms/"+room+"/state")).then(r=>r.json()).then(st=>{
@@ -2915,6 +2987,8 @@ async function startWithVideo(id, title){
       if(currentSource!=="youtube" && currentSource!=="music"){ showSource("youtube"); }
       loadVideo(id,0,true); setTimeout(()=>pushState(true),1200);
       switchTab("home"); toast("▶️ تشغيل مباشر عند الجميع");
+    } else if(playbackMode==="fixed") {
+      toast("🔒 التشغيل ثابت — القائد وحده يختار الفيديوهات");
     } else {
       if(online) fbPost("/rooms/"+room+"/queue", {videoId:id, title:(title||"").slice(0,80), by:clientId, name:myName, username:myUsername, at:Date.now()});
       switchTab("home"); toast(playbackMode==="vote" ? "أُضيف لقائمة التشغيل 🎞️ صوّتوا عليه" : "أُضيف لقائمة التشغيل 🎞️ المسؤول يختار");
@@ -3048,9 +3122,10 @@ async function renderFriendsLive(){
 }
 function updateVoiceNote(){
   const el=$("talkingNote"); if(!el || pttActive) return;
-  el.textContent = voiceMode==="none" ? "🔇 القائد قفل المايك"
+  el.textContent = isVoiceMuted(clientId) ? "🔇 القائد كتم صوتك"
+    : voiceMode==="none" ? "🔇 القائد قفل المايك"
     : voiceMode==="leader" ? "🎙️ المايك للقائد فقط" : "";
-  el.classList.toggle("show", voiceMode!=="all");
+  el.classList.toggle("show", voiceMode!=="all" || isVoiceMuted(clientId));
 }
 [["vmAll","all"],["vmLeader","leader"],["vmNone","none"]].forEach(([id,mode])=>{
   $(id).onclick=async ()=>{
@@ -3234,7 +3309,7 @@ async function setPrivacy(priv){
   toast(priv==="public"?"🌐 الغرفة عامة — تظهر بالخلاصة":priv==="nearby"?"📍 بالقرب منك — تظهر بالخلاصة العامة حالياً (لا موقع جغرافي بعد)":priv==="friends"?"👥 الأصدقاء فقط":"🔒 المدعوون فقط — برابط الدعوة");
 }
 document.querySelectorAll("#privRow button,#privRow2 button").forEach(b=>b.onclick=()=>setPrivacy(b.dataset.priv));
-const MODE_NOTES={vote:"التصويت: الأكثر تصويتاً في الطابور يُشغَّل تالياً.",direct:"تشغيل مباشر: أي عضو يقدر يشغّل فيديو عند الجميع فوراً.",auto:"التشغيل التلقائي: عند انتهاء الفيديو يُشغَّل التالي من الطابور تلقائياً.",leader:"اختيار المسؤول: القائد وحده يختار ما يُشغَّل من الطابور."};
+const MODE_NOTES={vote:"التصويت: الأكثر تصويتاً في الطابور يُشغَّل تالياً.",direct:"تشغيل مباشر: أي عضو يقدر يشغّل فيديو عند الجميع فوراً.",auto:"التشغيل التلقائي: عند انتهاء الفيديو يُشغَّل التالي من الطابور تلقائياً.",leader:"اختيار المسؤول: القائد وحده يختار ما يُشغَّل من الطابور.",fixed:"ثابت 🔒: القائد وحده يشغّل ويوقف ويختار الفيديو — أزرار الأعضاء مقفلة.",admin:"اختيار المسؤول: القائد وحده يختار ما يُشغَّل من الطابور."};
 function updateSettingsUI(){
   document.querySelectorAll("#modeRow button").forEach(b=>b.classList.toggle("act", b.dataset.mode===playbackMode));
   $("modeNote").textContent=MODE_NOTES[playbackMode]||"";
@@ -3247,12 +3322,17 @@ function updateSettingsUI(){
   $("togTranslate").classList.toggle("on", !!roomSettings.autoTranslate);
   $("togFloat").classList.toggle("on", !!roomSettings.floating);
   $("volBalance").value = roomSettings.volBalance ?? 80;
-  updatePrivacyUI();
+  const tma=$("togMuteAll"); if(tma){ tma.classList.toggle("on", muteAll); tma.classList.toggle("ctl-off", leaderId!==clientId); }
+  const lpn=$("leaderPowersNote");
+  if(lpn) lpn.textContent = leaderId===clientId
+    ? "أنت القائد 👑 الخصوصية (خاصة/عامة) ووضع التشغيل (تلقائي/ثابت) من القائمة أعلاه — وتسليم القيادة والكتم والطرد من درج الموجودين 👥."
+    : "صلاحيات القائد 👑 للعرض فقط — الخصوصية: "+(roomPrivacy==="public"?"عامة":roomPrivacy==="private"?"خاصة (المدعوون)":roomPrivacy)+" · التشغيل: "+(MODE_NOTES[playbackMode]||playbackMode)+(muteAll?" · الكل مكتوم 🔇":"");
+  updatePrivacyUI(); applyPlaybackUI();
 }
 document.querySelectorAll("#modeRow button").forEach(b=>b.onclick=async ()=>{
   if(leaderId!==clientId){ toast("وضع التشغيل يغيّره القائد 👑"); return; }
   playbackMode=b.dataset.mode; updateSettingsUI(); renderQueue();
-  if(playbackMode!=="admin") adminNoticeShown=false; else sysAdminNotice();
+  if(playbackMode!=="admin" && playbackMode!=="leader" && playbackMode!=="fixed") adminNoticeShown=false; else sysAdminNotice();
   await saveMeta({playbackMode});
   toast(MODE_NOTES[playbackMode]);
 });
@@ -3270,6 +3350,8 @@ bindToggle("togSkipAds","skipAds"); bindToggle("togAdult","adultBlock",true);
 bindToggle("togTranslate","autoTranslate"); bindToggle("togFloat","floating",true);
 $("togVoice").onclick=()=>{ if(leaderId!==clientId){ toast("الدردشة الصوتية يتحكم بها القائد 👑"); return; }
   $(voiceMode==="none" ? "vmAll" : "vmNone").click(); setTimeout(updateSettingsUI,300); };
+$("togMuteAll").onclick=()=>toggleMuteAll();
+$("leaderInviteBtn").onclick=()=>$("inviteBtn").click();
 $("volBalance").addEventListener("input", e=>{
   const v=+e.target.value; roomSettings.volBalance=v;
   if(playerReady && player.setVolume) try{ player.setVolume(v); }catch(_){}
@@ -3707,13 +3789,13 @@ refreshTopAvatar();
   };
 
   /* --- 5) إعدادات بقائمة مثل الفيديو --- */
-  const MODE_L={vote:"التصويت",direct:"تشغيل مباشر",auto:"التشغيل التلقائي",leader:"اختيار المسؤول",admin:"اختيار المسؤول"};
+  const MODE_L={vote:"التصويت",direct:"تشغيل مباشر",auto:"تلقائي ⏩",leader:"اختيار المسؤول",admin:"اختيار المسؤول",fixed:"ثابت 🔒 القائد فقط"};
   const PRIV_L={public:"عام",nearby:"بالقرب منك",friends:"الأصدقاء فقط",private:"المدعوون فقط"};
   const sheetInner=document.querySelector("#settingsSheet .inner");
   const list=document.createElement("div"); list.id="setList";
   list.innerHTML=
-    '<button type="button" class="setrow" id="setModeRow"><span class="grow"><b>التشغيل</b><small id="setModeDesc"></small></span><span class="val" id="setModeVal"></span><span class="chev">‹</span></button>'
-    +'<button type="button" class="setrow" id="setPrivRow"><span class="grow"><b>الخصوصية</b><small>من يقدر ينضم إلى هذه الغرفة؟</small></span><span class="val" id="setPrivVal"></span><span class="chev">‹</span></button>'
+    '<button type="button" class="setrow" id="setModeRow"><span class="grow"><b>تشغيل الفيديو (تلقائي / ثابت)</b><small id="setModeDesc"></small></span><span class="val" id="setModeVal"></span><span class="chev">‹</span></button>'
+    +'<button type="button" class="setrow" id="setPrivRow"><span class="grow"><b>الخصوصية (خاصة / عامة)</b><small>من يقدر ينضم إلى هذه الغرفة؟</small></span><span class="val" id="setPrivVal"></span><span class="chev">‹</span></button>'
     +'<button type="button" class="setrow" id="setVoiceRow"><span class="grow"><b>صلاحية المايك</b><small id="setVoiceDesc"></small></span><span class="val" id="setVoiceVal"></span><span class="chev">‹</span></button>';
   const note=$("settingsLeaderNote");
   note.after(list);
@@ -3728,7 +3810,7 @@ refreshTopAvatar();
     $("setVoiceDesc").textContent=$("voiceStateNote").textContent;
   };
   $("setModeRow").onclick=()=>{
-    const modes=["vote","direct","auto","leader"];
+    const modes=["vote","direct","auto","leader","fixed"];
     const next=modes[(modes.indexOf(playbackMode)+1)%modes.length];
     const btn=document.querySelector('#modeRow button[data-mode="'+next+'"]'); if(btn) btn.click();
     setTimeout(updateSettingsUI,350);
