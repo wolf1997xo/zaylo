@@ -179,12 +179,106 @@
   .livedot{color:#3ddc97}
   #friendsLive{margin:10px 0}
   #invitePanel{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px;margin:10px 0}
+
+  /* ===== نمط Rave من صور المستخدم: هوية Zaylo الخاصة ===== */
+  body{background:radial-gradient(560px 420px at 88% 0%,rgba(255,140,40,.55),transparent 62%),radial-gradient(640px 520px at 8% 18%,rgba(40,90,255,.75),transparent 65%),radial-gradient(720px 620px at 55% 105%,rgba(140,40,255,.65),transparent 68%),linear-gradient(180deg,#24106b,#170a45 55%,#0d0630);background-attachment:fixed;padding-bottom:96px}
+  #splash{position:fixed;inset:0;background:#000;z-index:99;display:flex;align-items:center;justify-content:center;transition:opacity .6s}
+  #splash.gone{opacity:0;pointer-events:none}
+  #splash .wm{color:#fff;font-size:64px;font-weight:900;letter-spacing:-2px;direction:ltr}
+  .wm{font-weight:900;letter-spacing:-1px;direction:ltr}
+  header{justify-content:space-between;align-items:center;padding:16px 18px 4px}
+  header .logo{color:#fff;font-size:34px;font-weight:900;letter-spacing:-1.5px;direction:ltr;text-shadow:0 2px 14px rgba(0,0,0,.4)}
+  .topbtn{width:46px;height:46px;border-radius:50%;background:rgba(10,5,35,.55);border:2px solid rgba(255,255,255,.85);color:#fff;font-size:22px;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .topbtn img{width:100%;height:100%;object-fit:cover}
+  header .pill{position:static;background:rgba(0,0,0,.35);font-size:11px;padding:4px 9px}
+  .hsearch{display:flex;align-items:center;gap:10px;background:rgba(12,6,45,.82);border-radius:999px;padding:6px 18px;margin:14px 0 12px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+  .hsearch input{flex:1;background:none;border:0;padding:11px 2px;font-size:17px}
+  .hsearch input:focus{border:0}
+  .hsearch .sic{font-size:22px;color:#fff;background:none;padding:4px}
+  .notifbar{width:100%;background:rgba(18,8,60,.85);border:0;border-radius:20px;padding:20px;font-size:21px;font-weight:800;display:flex;justify-content:space-between;align-items:center;margin:6px 0 16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  .sectrow{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;margin:16px 2px 8px}
+  .sectrow .grow{flex:1}
+  .roomcard{background:rgba(16,8,52,.82);border:0;border-radius:20px;min-height:104px}
+  .roomcard .thumb{flex:0 0 40%;aspect-ratio:auto;border-radius:20px 0 0 20px}
+  [dir=rtl] .roomcard .thumb{border-radius:0 20px 20px 0}
+  .roomcard button{background:none;color:#fff;width:auto;padding:6px 2px;font-size:14px;text-align:start;margin-top:4px}
+  .avrow{display:flex;align-items:center;margin-top:8px}
+  .avrow .av{width:34px;height:34px;border-radius:50%;border:2px solid rgba(20,10,60,.9);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:14px;margin-inline-start:-8px;background:#444}
+  .avrow .av:first-child{margin-inline-start:0}
+  .avrow .more{background:#e01e37;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 8px;margin-inline-start:6px}
+  #fabCreate{bottom:104px;inset-inline-end:20px;width:70px;height:70px;background:#fff;color:#111;font-size:40px;font-weight:300;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+  nav{background:rgba(10,5,35,.94)}
+  /* مصدر المشاهدة: شبكة شعارات بيضاء عمودين */
+  .srcgrid{grid-template-columns:1fr 1fr;gap:4px 18px;margin:10px 0}
+  .srctile{background:none;border:0;border-radius:14px;padding:20px 4px;font-size:27px;font-weight:800;letter-spacing:-.5px;direction:ltr;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+  .srctile .ic{font-size:24px}
+  .srctile:active{background:rgba(255,255,255,.12)}
+  .srctile small{display:block;font-size:12px;font-weight:400;color:#d8ccff;direction:rtl}
+  #srcNext{position:fixed;bottom:104px;inset-inline-end:20px;width:70px;height:70px;border-radius:50%;background:#fff;color:#111;font-size:32px;z-index:7;box-shadow:0 12px 30px rgba(0,0,0,.55);padding:0}
+  /* الغرفة */
+  #roomCard{background:rgba(5,3,18,.94);border:0;border-radius:22px;padding:0 0 14px;overflow:hidden}
+  #roomTop{display:flex;align-items:center;gap:14px;background:#000;padding:12px 16px}
+  #roomTop .logo{flex:1;text-align:center;color:#fff;font-size:30px;font-weight:900;letter-spacing:-1px;direction:ltr}
+  .iconbtn{background:none;color:#fff;font-size:25px;padding:4px;position:relative}
+  .iconbtn .bdg{position:absolute;top:-4px;inset-inline-end:-8px;background:#fff;color:#000;font-size:11px;font-weight:800;border-radius:50%;min-width:19px;height:19px;display:flex;align-items:center;justify-content:center}
+  #roomCard .bar{padding:10px 14px 0}
+  .privrow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:rgba(255,255,255,.07);padding:14px 10px;margin-top:12px;text-align:center}
+  .privrow button{background:none;color:#9a93b8;font-size:13px;padding:6px 2px;display:flex;flex-direction:column;gap:6px;align-items:center}
+  .privrow button .ic{font-size:30px;filter:grayscale(1);opacity:.55}
+  .privrow button.act{color:#fff}
+  .privrow button.act .ic{filter:none;opacity:1}
+  .nowrow{display:flex;align-items:center;gap:12px;padding:14px 16px 4px;font-size:16px}
+  .nowrow .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nowrow .iconbtn{font-size:27px}
+  .inviterow{padding:8px 16px}
+  .inviterow .avrow .av{width:52px;height:52px;font-size:20px;margin-inline-start:6px}
+  .inviterow .avrow .av:first-child{margin-inline-start:0}
+  #chatCard{background:rgba(5,3,18,.95);border:0;border-radius:22px}
+  .chatbar{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .chatbar input{flex:1;background:none;border:0;font-size:17px;padding:10px 4px}
+  .chatbar .iconbtn{font-size:23px}
+  #pttBtn{width:72px;height:72px;flex:0 0 72px}
+  /* ورقة الإعدادات */
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-end}
+  .sheet .inner{background:linear-gradient(180deg,#241a2e,#171021);width:100%;max-height:88dvh;overflow-y:auto;border-radius:26px 26px 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom))}
+  .sheet .grip{width:52px;height:5px;border-radius:99px;background:#8a8496;margin:2px auto 14px}
+  .moderow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:10px 0}
+  .moderow button{background:none;color:#9a93b8;font-size:13px;padding:6px 2px;display:flex;flex-direction:column;gap:6px;align-items:center}
+  .moderow button .ic{font-size:28px;filter:grayscale(1);opacity:.55}
+  .moderow button.act{color:#fff}.moderow button.act .ic{filter:none;opacity:1}
+  .togrow{display:flex;align-items:center;gap:12px;padding:13px 2px;font-size:16px}
+  .togrow .grow{flex:1}
+  .togrow small{display:block;color:var(--mut);font-size:12px;margin-top:3px;line-height:1.6}
+  .switch{width:58px;height:32px;border-radius:999px;background:#3a3548;padding:3px;flex:0 0 58px}
+  .switch i{display:block;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+  .switch.on{background:#fff}.switch.on i{transform:translateX(-26px);background:#171021}
+  input[type=range]{accent-color:#fff;padding:0}
+  /* البروفايل */
+  .profhead{background:rgba(16,8,52,.85);border-radius:24px;padding:20px 18px;margin:12px 0}
+  .profhead .row1{display:flex;align-items:center;gap:16px}
+  .profav{width:96px;height:96px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:46px;overflow:hidden;flex:0 0 96px}
+  .profav img{width:100%;height:100%;object-fit:cover}
+  .proftabs{display:flex;background:rgba(255,255,255,.1);border-radius:999px;padding:4px;margin-top:18px}
+  .proftabs button{flex:1;background:none;color:#cfc8ee;font-size:14px;padding:11px 2px;border-radius:999px}
+  .proftabs button.act{background:#fff;color:#171021}
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .gallery .g{aspect-ratio:1;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff;padding:0}
+  .gallery .g img{width:100%;height:100%;object-fit:cover}
+  .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .statbox{background:rgba(255,255,255,.07);border-radius:16px;padding:14px;text-align:center}
+  .statbox b{font-size:22px;display:block}
+  .msg img.chatimg{max-width:220px;border-radius:14px;display:block;margin-top:4px}
+  #stage{margin-inline:0;border-radius:0}
+
 </style>
 </head>
 <body>
+<div id="splash"><div class="wm">zaylo</div></div>
 <div id="toast"></div>
 <header>
-  <div><h1>🍿 <span>Zaylo</span></h1><div class="sub">مشاهدة سوا، بنفس اللحظة</div></div>
+  <button class="topbtn" id="topAvatar" title="حسابي">👤</button>
+  <div class="logo">zaylo</div>
+  <button class="topbtn" id="topFriends" title="الأصدقاء" style="border:0;background:none;font-size:27px">👥</button>
   <div class="pill"><span class="dot" id="netDot"></span><span id="netTxt">وضع تجريبي</span></div>
 </header>
 
@@ -192,6 +286,9 @@
   <div class="warn hidden" id="demoWarn">⚠️ لم يُربط Firebase بعد: الفيديو والدردشة يعملان على هذا الجهاز فقط. ضع رابط قاعدة البيانات في سطر <b>FIREBASE_DB</b> داخل index.html (الشرح في README).</div>
 
   
+  <div class="hsearch"><button class="sic" id="homeSearchBtn" title="بحث">🔍</button><input id="homeSearch" placeholder="بحث" maxlength="80"><button class="sic" id="homeGlobe" title="الغرف العامة">🌐</button></div>
+  <button class="notifbar" id="notifBtn"><span>تفعيل الإشعارات</span><span>⌄</span></button>
+  <div id="invitesBox"></div>
   <div id="friendsLive"></div>
   <section class="hero" id="heroBox">
     <p style="margin:0">ادخل غرفة شغّالة بنقرة، أو اضغط ➕ واختر مصدرك — مثل اللايف، الناس تجي وتشاهد معك.</p>
@@ -230,7 +327,7 @@
 
   <section class="card" id="publicCard" style="background:none;border:0;padding:0">
     <div class="bar" style="margin-top:0">
-      <b style="flex:1;font-size:19px">🔴 غرف شغّالة الآن</b>
+      <b style="flex:1;font-size:21px">🌐 عام</b><label class="chk" style="margin:0"><input type="checkbox" id="adultHide"> إخفاء محتوى للبالغين</label>
       <button class="ghost" id="refreshPublicBtn" style="padding:8px 14px;font-size:14px">🔄 تحديث</button>
     </div>
     <div id="publicList"><p class="sub mt">جارٍ التحميل…</p></div>
@@ -249,6 +346,13 @@
   </section>
 
   <section class="card hidden" id="roomCard">
+    <div id="roomTop">
+      <button class="iconbtn" id="roomClose" title="خروج">✕</button>
+      <button class="iconbtn" id="roomGear" title="إعدادات الغرفة">⚙️</button>
+      <div class="logo">zaylo</div>
+      <button class="iconbtn" id="roomSearch" title="اختر فيديو">🔍</button>
+      <button class="iconbtn" id="roomPeople" title="الأعضاء">👥<span class="bdg" id="peopleBadge">1</span></button>
+    </div>
     <div class="bar" style="margin-top:0">
       <span class="pill">الغرفة: <b id="roomName" style="direction:ltr"></b></span>
       <span class="pill">👥 الموجودون: <b id="presence">1</b></span>
@@ -342,6 +446,14 @@
       <div id="reactOverlay"></div>
     </div>
     
+    <div class="privrow" id="privRow">
+      <button type="button" data-priv="public"><span class="ic">🌐</span>عام</button>
+      <button type="button" data-priv="nearby"><span class="ic">📍</span>بالقرب منك</button>
+      <button type="button" data-priv="friends"><span class="ic">👥</span>الأصدقاء فقط</button>
+      <button type="button" data-priv="private"><span class="ic">🔒</span>المدعوون فقط</button>
+    </div>
+    <div class="nowrow"><span class="av" id="nowAv" style="width:40px;height:40px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center">🍿</span><span class="grow" id="nowTitle">يتم الآن تشغيل…</span><button class="iconbtn" id="likeBtn" title="إعجاب — يُحفظ في Likes">♡</button><button class="iconbtn" id="nextBtn" title="التالي">⏭</button></div>
+    <div class="inviterow"><b style="font-size:17px"><span class="wm">zaylo</span> قم بدعوة الأصدقاء لتشاهد معهم!</b><div class="avrow" id="inviteAvatars"></div></div>
     <div class="toolbar">
       <button type="button" id="toolInviteBtn">📨 دعوة</button>
       <button type="button" id="toolAddBtn">➕ أضف فيديو</button>
@@ -394,10 +506,16 @@
       <button data-e="😂">😂</button><button data-e="❤️">❤️</button><button data-e="🔥">🔥</button>
       <button data-e="😱">😱</button><button data-e="👏">👏</button><button data-e="🍿">🍿</button>
     </div>
-    <div class="row">
-      <input id="chatIn" placeholder="اكتب رسالة..." maxlength="300" style="flex:3">
-      <button class="ghost" id="micBtn" title="بصمة صوتية (حتى 30 ثانية)">🎤</button>
-      <button id="sendBtn" style="flex:1">إرسال</button>
+    <div class="chatbar">
+      <input id="chatIn" placeholder="الدردشة" maxlength="300">
+      <button class="iconbtn" id="mentionBtn" title="منشن">@</button>
+      <button class="iconbtn" id="imgBtn" title="صورة">🖼️</button>
+      <input type="file" id="imgFile" accept="image/*" class="hidden">
+      <button class="iconbtn" id="addFriendBtn" title="إضافة صديق">👤➕</button>
+      <button class="iconbtn" id="chatShareBtn" title="مشاركة الدعوة">↗️</button>
+      <button class="iconbtn" id="chatGlobeBtn" title="خصوصية الغرفة">🌐</button>
+      <button class="ghost" id="micBtn" title="بصمة صوتية (حتى 30 ثانية)" style="padding:10px 12px">🎤</button>
+      <button id="sendBtn" style="padding:11px 16px;border-radius:999px">إرسال</button>
     </div>
     <div id="recBar"><span class="rdot"></span><span>جارٍ التسجيل… <b id="recTime">0</b>/30 ثانية</span><button id="recSendBtn">إرسال البصمة</button><button class="ghost" id="recCancelBtn">إلغاء</button></div>
   </section>
@@ -405,16 +523,27 @@
 
 
 <main class="wrap hidden" id="tabCreate">
-  <h2 class="secttl">🎬 اختر مصدرك وابدأ غرفتك</h2>
+  <div class="hsearch"><span class="sic">🔍</span><input id="srcSearch" placeholder="بحث" maxlength="80"></div><h2 class="secttl">اختر مصدرك وابدأ غرفتك</h2>
   <p class="sub">مثل Rave: اضغط المصدر، اختر شنو تشاهد، وغرفتك تشتغل فوراً — أصدقاؤك يدخلون من الخلاصة أو بدعوة من داخل الغرفة.</p>
   <div class="srcgrid" id="srcGrid">
-    <button type="button" class="srctile" data-tile="youtube"><span class="ic">▶️</span>يوتيوب</button>
-    <button type="button" class="srctile" data-tile="live"><span class="ic">🔴</span>لايف يوتيوب</button>
-    <button type="button" class="srctile" data-src="music"><span class="ic">🎵</span>موسيقى وكاريوكي</button>
-    <button type="button" class="srctile" data-src="netflix"><span class="ic">🎞️</span>نتفليكس</button>
-    <button type="button" class="srctile" data-src="web"><span class="ic">🌐</span>متصفح / ويب</button>
-    <button type="button" class="srctile" data-src="screen"><span class="ic">🖥️</span>مشاركة شاشة</button>
-    <button type="button" class="srctile" data-src="file"><span class="ic">📁</span>فيديو شخصي / Drive</button>
+    <button type="button" class="srctile" data-tile="youtube">YouTube</button>
+    <button type="button" class="srctile" data-ext="X|https://x.com">𝕏</button>
+    <button type="button" class="srctile" data-src="web" data-weburl="https://soundcloud.com">☁️ SoundCloud</button>
+    <button type="button" class="srctile" data-ext="Netflix|https://www.netflix.com">NETFLIX</button>
+    <button type="button" class="srctile" data-ext="Prime Video|https://www.primevideo.com">prime</button>
+    <button type="button" class="srctile" data-ext="Disney+|https://www.disneyplus.com">Disney+</button>
+    <button type="button" class="srctile" data-ext="Crunchyroll|https://www.crunchyroll.com">Crunchyroll</button>
+    <button type="button" class="srctile" data-ext="Twitch|https://www.twitch.tv">twitch</button>
+    <button type="button" class="srctile" data-tile="live">▶ LIVE</button>
+    <button type="button" class="srctile" data-tile="playlist">Playlist</button>
+    <button type="button" class="srctile" data-src="file">Drive</button>
+    <button type="button" class="srctile" data-tile="photos">✿ Photos</button>
+    <button type="button" class="srctile" data-src="web">🌐 WEB</button>
+    <button type="button" class="srctile" data-tile="dj"><span class="wm">zaylo</span><small>DJ — موسيقى</small></button>
+    <button type="button" class="srctile" data-tile="karaoke">Karaoke</button>
+    <button type="button" class="srctile" data-tile="likes">♡ Likes</button>
+    <button type="button" class="srctile" data-tile="history">History</button>
+    <button type="button" class="srctile" data-src="screen">🖥️<small>مشاركة شاشة</small></button>
   </div>
   <div class="searchbar">
     <input id="ytSearch" placeholder="🔍 ابحث: أغنية، مباراة، فيلم، مسلسل…" maxlength="80">
@@ -455,7 +584,33 @@
   </section>
 </main>
 
+<div class="sheet hidden" id="settingsSheet"><div class="inner">
+  <div class="grip"></div>
+  <p class="sub" id="settingsLeaderNote" style="font-size:15px"></p>
+  <div class="moderow" id="modeRow">
+    <button type="button" data-mode="vote"><span class="ic">✔️</span>التصويت</button>
+    <button type="button" data-mode="direct"><span class="ic">▶️</span>تشغيل مباشر</button>
+    <button type="button" data-mode="auto"><span class="ic">⏩</span>التشغيل التلقائي</button>
+    <button type="button" data-mode="leader"><span class="ic">👑</span>اختيار المسؤول</button>
+  </div>
+  <p class="sub" id="modeNote"></p>
+  <div class="privrow" id="privRow2" style="border-radius:16px">
+    <button type="button" data-priv="public"><span class="ic">🌐</span>عام</button>
+    <button type="button" data-priv="nearby"><span class="ic">📍</span>بالقرب منك</button>
+    <button type="button" data-priv="friends"><span class="ic">👥</span>الأصدقاء فقط</button>
+    <button type="button" data-priv="private"><span class="ic">🔒</span>المدعوون فقط</button>
+  </div>
+  <div class="togrow"><span class="grow">الدردشة الصوتية<small id="voiceStateNote">تم تمكين الميكروفونات</small></span><button class="switch on" id="togVoice"><i></i></button></div>
+  <div class="togrow"><span class="grow">تخطي المقاطع الإعلانية<small>تفضيل محفوظ — يوتيوب المضمّن لا يسمح بتخطي إعلاناته من داخل التطبيقات</small></span><button class="switch" id="togSkipAds"><i></i></button></div>
+  <div class="togrow"><span class="grow">حظر محتوى للبالغين<small>يخفي من خلاصة الغرف العامة العناوين المشبوهة عندك</small></span><button class="switch" id="togAdult"><i></i></button></div>
+  <div class="togrow"><span class="grow">الترجمة التلقائية للدردشة<small>تفضيل محفوظ فقط — الترجمة الفعلية غير مفعّلة بعد</small></span><button class="switch" id="togTranslate"><i></i></button></div>
+  <div class="togrow"><span class="grow">مشغل فيديو عائم<small>نافذة عائمة إن دعمها متصفحك</small></span><button class="switch" id="togFloat"><i></i></button></div>
+  <div class="togrow"><span>🔊</span><input type="range" id="volBalance" min="0" max="100" value="80" style="flex:1"><span>📞</span></div>
+  <p class="sub">توازن الصوت: يمين = صوت الفيديو، يسار = صوت المكالمات.</p>
+  <button class="ghost mt" id="settingsClose" style="width:100%">إغلاق</button>
+</div></div>
 <button id="fabCreate" title="أنشئ غرفة">+</button>
+<button id="srcNext" class="hidden" title="التالي">›</button>
 <nav>
   <button id="navHome" class="act"><span class="ic">🏠</span>الرئيسية</button>
   <button id="navFriends"><span class="ic">👥</span>أصدقاء</button>
@@ -491,6 +646,10 @@ let esQueue = null, queueItems = [], esVoice = null, voiceRecv = {}, pttStream =
 let currentFileUrl = "";
 let myAvatar = localStorage.getItem("sahra-avatar") || "";
 let voiceMode = "all";
+let roomPrivacy = "private", playbackMode = "vote";
+let roomSettings = {skipAds:false, adultBlock:localStorage.getItem("sahra-adult-hide")==="1", autoTranslate:false, floating:false, volBalance:80};
+let adultBlockOn = roomSettings.adultBlock;
+let extService = {name:"Netflix", url:"https://www.netflix.com"};
 const seenChat = new Set();
 
 function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),3200); }
@@ -541,6 +700,11 @@ window.onYouTubeIframeAPIReady = () => {
 let pendingVideo="", pendingTime=0, pendingPlay=false;
 function loadVideo(id, startAt, autoplay){
   currentVideo = id;
+  try{ const h=JSON.parse(localStorage.getItem("sahra-history")||"[]").filter(x=>x.id!==id);
+    h.unshift({id, title:roomTitle||"فيديو يوتيوب", at:Date.now()});
+    localStorage.setItem("sahra-history", JSON.stringify(h.slice(0,50))); }catch(_){}
+  const nt=$("nowTitle"); if(nt) nt.textContent="يتم الآن تشغيل: "+(roomTitle||"فيديو يوتيوب");
+  const lb=$("likeBtn"); if(lb) lb.textContent = isLiked(id) ? "♥" : "♡";
   if(room && roomType==="public") updatePublicIndex();
   $("playerBox").style.display = "block";
   if(!playerReady){ pendingVideo=id; pendingTime=startAt||0; pendingPlay=!!autoplay; return; }
@@ -551,6 +715,7 @@ function onPlayerState(e){
   if(applyingRemote || !room) return;
   if(e.data === YT.PlayerState.PLAYING) pushState(true);
   if(e.data === YT.PlayerState.PAUSED) pushState(false);
+  if(e.data === YT.PlayerState.ENDED && playbackMode==="auto" && leaderId===clientId && queueItems.length) $("playNextBtn").click();
 }
 
 /* ---------- Firebase عبر REST + بث مباشر SSE ---------- */
@@ -641,7 +806,10 @@ function addMsg(m, key){
   d.className = "msg" + (m.by===clientId ? " me" : "");
   const who = document.createElement("div"); who.className="who"; who.textContent = (m.name || "ضيف") + (m.username ? " @" + m.username : "");
   const body=document.createElement("div"); body.append(who); d.append(avatarEl(m.name, m.av), body);
-  if(m.kind === "voice" && typeof m.audio === "string" && m.audio.startsWith("data:audio/") && m.audio.length < 900000){
+  if(m.kind === "image" && typeof m.audio === "string" && m.audio.startsWith("data:image/") && m.audio.length < 900000){
+    const im=document.createElement("img"); im.className="chatimg"; im.src=m.audio; im.alt="صورة";
+    body.append(im);
+  } else if(m.kind === "voice" && typeof m.audio === "string" && m.audio.startsWith("data:audio/") && m.audio.length < 900000){
     const au = document.createElement("audio");
     au.controls = true; au.preload = "metadata"; au.src = m.audio;
     const cap = document.createElement("div"); cap.className="sub";
@@ -847,6 +1015,7 @@ async function loadPublicRooms(){
   } else {
     rooms = localPublicRooms().map(r=>({...r, count:0, local:true}));
   }
+  if(adultBlockOn) rooms = rooms.filter(r=>!/18\+|للكبار|بالغين|adult|xxx|سكس/i.test(r.title||""));
   box.innerHTML = "";
   if(!rooms.length){
     const d=document.createElement("div"); d.className="emptyfeed";
@@ -873,9 +1042,13 @@ async function loadPublicRooms(){
     const t=document.createElement("h3"); t.textContent=r.title;
     const meta=document.createElement("div"); meta.className="meta";
     meta.textContent="👑 "+(r.ownerName||"قائد الغرفة")+(r.ownerUsername?" @"+r.ownerUsername:"");
+    const avr=document.createElement("div"); avr.className="avrow";
+    const n=Math.max(1, Math.min(r.count||1, 5));
+    for(let i=0;i<n;i++) avr.appendChild(avatarEl(i===0?(r.ownerName||"ض"):"ضيف"+i, i===0?"":""));
+    if((r.count||1)>5){ const more=document.createElement("span"); more.className="more"; more.textContent="+"+((r.count||1)-5); avr.appendChild(more); }
     const b=document.createElement("button"); b.textContent="▶️ ادخل وشاهد";
     b.onclick=()=>{ $("room").value=r.room; join(); };
-    body.append(t,meta,b);
+    body.append(t,meta,avr,b);
     card.append(th,body);
     grid.appendChild(card);
   });
@@ -900,6 +1073,8 @@ function computeLeader(){
 }
 function renderMembers(){
   $("presence").textContent = members.length || 1;
+  const pb=$("peopleBadge"); if(pb) pb.textContent = members.length || 1;
+  updatePrivacyUI(); renderInviteAvatars();
   const leader = members.find(m=>m.id===leaderId);
   $("leaderName").textContent = leader ? leader.name + (leader.username ? " @" + leader.username : "") : "—";
   $("roomTypePill").textContent = roomTypeLabel(roomType);
@@ -1102,12 +1277,12 @@ $("webExternalBtn").onclick = ()=>{
   window.open(url, "_blank", "noopener");
 };
 /* نتفليكس: فتح خارجي + عدّ تنازلي يدوي */
-$("netflixOpenBtn").onclick = ()=>window.open("https://www.netflix.com", "_blank", "noopener");
+$("netflixOpenBtn").onclick = ()=>window.open(extService.url, "_blank", "noopener");
 $("netflixSetBtn").onclick = ()=>{
   if(leaderId!==clientId){ toast("إعلان العنوان صلاحية القائد 👑"); return; }
   const title = $("netflixTitle").value.trim();
   broadcastSource({title});
-  sendChat("🎞️ سنشاهد على نتفليكس: " + (title||"—") + " — افتحوه عندكم واستعدوا");
+  sendChat("🎞️ سنشاهد على "+extService.name+": " + (title||"—") + " — افتحوه عندكم واستعدوا");
 };
 function runCountdown(endsAt){
   clearInterval(countdownTimer);
@@ -1118,7 +1293,7 @@ function runCountdown(endsAt){
     else{
       clearInterval(countdownTimer);
       el.textContent = "▶️ ابدأوا الآن!";
-      toast("▶️ ابدأوا الآن — اضغطوا تشغيل في نتفليكس");
+      toast("▶️ ابدأوا الآن — اضغطوا تشغيل في "+extService.name);
       try{ navigator.vibrate && navigator.vibrate([120,60,120]); }catch(_){}
       setTimeout(()=>el.classList.add("hidden"), 4000);
     }
@@ -1562,6 +1737,8 @@ async function join(){
     if(meta && meta.ownerId){
       ownerId = meta.ownerId; roomType = ["public","friends"].includes(meta.type) ? meta.type : "private";
       roomTitle = meta.title || roomTitle; voiceMode = meta.voiceMode || "all";
+      roomPrivacy = meta.privacy || roomType; playbackMode = meta.playbackMode || "vote";
+      if(meta.settings) roomSettings = {...roomSettings, ...meta.settings};
       if(roomType==="friends" && ownerId!==clientId && !(meta.allowed||[]).includes(myUsername)){
         toast("👥 هذه غرفة أصدقاء فقط — صاحبها لم يضف يوزرك @"+myUsername+" لأصدقائه بعد"); room=""; return;
       }
@@ -1569,7 +1746,8 @@ async function join(){
     } else {
       ownerId = clientId; roomType = chosenType; voiceMode = "all";
       const allowed = roomType==="friends" ? [...new Set([myUsername, ...myFriends().map(f=>f.username)])] : [];
-      await fbPut("/rooms/"+room+"/meta", {type:roomType, title:roomTitle, ownerId, ownerName:myName, allowed, voiceMode, createdAt:Date.now()});
+      roomPrivacy = roomType; playbackMode = "vote";
+      await fbPut("/rooms/"+room+"/meta", {type:roomType, privacy:roomPrivacy, playbackMode, settings:roomSettings, title:roomTitle, ownerId, ownerName:myName, allowed, voiceMode, createdAt:Date.now()});
       toast("أُنشئت غرفة "+roomTypeLabel(roomType)+" وأنت قائدها 👑"+(roomType==="friends"?" — يدخلها أصدقاؤك المضافون عندك فقط":""));
     }
   } else {
@@ -1598,7 +1776,7 @@ async function join(){
     esSource = listen("/rooms/"+room+"/source", applyRemoteSource);
     esQueue = listen("/rooms/"+room+"/queue", data=>{
       queueItems = data ? Object.entries(data).filter(([,q])=>q&&q.videoId)
-        .map(([key,q])=>({key,...q})).sort((a,b)=>((b.votes?Object.keys(b.votes).length:0)-(a.votes?Object.keys(a.votes).length:0))||((a.at||0)-(b.at||0))) : [];
+        .map(([key,q])=>({key,...q})).sort((a,b)=> playbackMode==="vote" ? (((b.votes?Object.keys(b.votes).length:0)-(a.votes?Object.keys(a.votes).length:0))||((a.at||0)-(b.at||0))) : ((a.at||0)-(b.at||0))) : [];
       renderQueue();
     });
     startVoiceListener();
@@ -1607,7 +1785,10 @@ async function join(){
       Object.keys(data).sort().forEach(k=>addMsg(data[k], k));
     });
     esMeta = listen("/rooms/"+room+"/meta", meta=>{
-      if(meta && meta.ownerId){ ownerId=meta.ownerId; roomType=["public","friends"].includes(meta.type)?meta.type:"private"; roomTitle=meta.title||roomTitle; voiceMode=meta.voiceMode||"all"; computeLeader(); updateVoiceNote(); }
+      if(meta && meta.ownerId){ ownerId=meta.ownerId; roomType=["public","friends"].includes(meta.type)?meta.type:"private"; roomTitle=meta.title||roomTitle; voiceMode=meta.voiceMode||"all";
+        roomPrivacy=meta.privacy||roomType; playbackMode=meta.playbackMode||"vote";
+        if(meta.settings) roomSettings={...roomSettings, ...meta.settings};
+        computeLeader(); updateVoiceNote(); updateSettingsUI(); }
     });
     esKicked = listen("/rooms/"+room+"/kicked", data=>{
       kickedMap = data || {};
@@ -1790,9 +1971,13 @@ async function startWithVideo(id, title){
       if(currentSource!=="youtube" && currentSource!=="music"){ showSource("youtube"); broadcastSource({}); }
       loadVideo(id,0,true); setTimeout(()=>pushState(true),1200);
       switchTab("home"); toast("▶️ يُشغَّل عند الجميع");
+    } else if(playbackMode==="direct") {
+      if(currentSource!=="youtube" && currentSource!=="music"){ showSource("youtube"); }
+      loadVideo(id,0,true); setTimeout(()=>pushState(true),1200);
+      switchTab("home"); toast("▶️ تشغيل مباشر عند الجميع");
     } else {
       if(online) fbPost("/rooms/"+room+"/queue", {videoId:id, title:(title||"").slice(0,80), by:clientId, name:myName, username:myUsername, at:Date.now()});
-      switchTab("home"); toast("أُضيف لقائمة التشغيل 🎞️ القائد يشغّله");
+      switchTab("home"); toast(playbackMode==="vote" ? "أُضيف لقائمة التشغيل 🎞️ صوّتوا عليه" : "أُضيف لقائمة التشغيل 🎞️ المسؤول يختار");
     }
     return;
   }
@@ -1817,6 +2002,7 @@ document.querySelectorAll("#tabCreate [data-src]").forEach(b=>{
     if(!(await createFreshRoom(({music:"🎵 موسيقى سوا",netflix:"🎞️ ليلة نتفليكس",web:"🌐 مشاهدة ويب",screen:"🖥️ مشاركة شاشة",file:"📁 فيديو شخصي"})[type]))) return;
     chooseSource(type);
     if(type==="music"){ switchTab("create"); toast("🎵 ابحث عن أغنية وانقرها — تُشغَّل بغرفتك"); }
+    if(b.dataset.weburl){ $("webUrl").value=b.dataset.weburl; $("webLoadBtn").click(); }
   };
 });
 
@@ -1838,7 +2024,27 @@ function renderRoomFriends(){
 /* بلاطات المصادر مثل Rave: يوتيوب / لايف */
 document.querySelectorAll("#srcGrid [data-tile]").forEach(b=>{
   b.onclick=async ()=>{
-    if(b.dataset.tile==="youtube"){ $("ytSearch").focus(); if(!$("searchResults").children.length) loadTrending(); return; }
+    const tile=b.dataset.tile;
+    if(tile==="youtube"){ $("ytSearch").focus(); if(!$("searchResults").children.length) loadTrending(); return; }
+    if(tile==="dj" || tile==="karaoke"){
+      $("ytSearch").value = tile==="dj" ? "DJ mix music" : "karaoke كاريوكي";
+      if(!room) setCreateType(createType);
+      ytSearch(); toast(tile==="dj" ? "🎵 DJ: اختر ميكس ويُشغَّل بغرفتك" : "🎤 كاريوكي: اختر أغنية وغنّوا سوا");
+      return;
+    }
+    if(tile==="likes"){ renderLocalVideos("sahra-likes","♡ Likes — فيديوهات أعجبتك"); return; }
+    if(tile==="history"){ renderLocalVideos("sahra-history","History — شاهدتها مؤخراً"); return; }
+    if(tile==="playlist"){
+      if(room){ switchTab("home"); $("queueCard").scrollIntoView({behavior:"smooth"}); }
+      else toast("🎞️ Playlist هي طابور غرفتك — أنشئ غرفة من يوتيوب ثم أضف فيديوهات للطابور وصوّتوا عليها");
+      return;
+    }
+    if(tile==="photos"){
+      if(room && leaderId===clientId){ switchTab("home"); chooseSource("file"); toast("🖼️ الصق رابط صورة/فيديو شخصي أو Drive"); }
+      else if(room) toast("اختيار المصدر صلاحية القائد 👑");
+      else toast("🖼️ أنشئ غرفة أولاً من أي مصدر، ثم بدّل المصدر إلى فيديو شخصي/Drive من داخل الغرفة");
+      return;
+    }
     $("searchStatus").innerHTML='<p class="sub mt">جارٍ جلب البثوث المباشرة… 🔴</p>'; $("searchResults").innerHTML="";
     try{
       const data=await pipedFetch("/search?q="+encodeURIComponent("بث مباشر")+"&filter=videos");
@@ -1974,6 +2180,283 @@ function renderAvatarPicker(){
   });
   if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
+
+/* ===== نمط Rave: إضافات الواجهة (هوية Zaylo) ===== */
+function isLiked(id){ try{ return JSON.parse(localStorage.getItem("sahra-likes")||"[]").some(x=>x.id===id); }catch(_){ return false; } }
+function renderLocalVideos(key, heading){
+  let items=[]; try{ items=JSON.parse(localStorage.getItem(key)||"[]"); }catch(_){}
+  const box=$("searchResults"); box.innerHTML="";
+  $("searchStatus").innerHTML='<h3 class="secttl">'+heading+'</h3>';
+  if(!items.length){ $("searchStatus").innerHTML+='<p class="sub mt">فارغة بعد — '+(key==="sahra-likes"?"اضغط ♡ داخل أي غرفة لحفظ الفيديو هنا.":"شاهد فيديو وسيظهر هنا.")+'</p>'; return; }
+  items.forEach(v=>{
+    const card=document.createElement("button"); card.type="button"; card.className="vidcard";
+    const img=document.createElement("img"); img.loading="lazy"; img.alt=""; img.src="https://i.ytimg.com/vi/"+v.id+"/hqdefault.jpg";
+    const vb=document.createElement("div"); vb.className="vb";
+    const h=document.createElement("h4"); h.textContent=v.title||"فيديو";
+    vb.append(h); card.append(img,vb);
+    card.onclick=()=>startWithVideo(v.id, v.title||"غرفة مشاهدة 🍿");
+    box.appendChild(card);
+  });
+  box.scrollIntoView({behavior:"smooth"});
+}
+function updatePrivacyUI(){
+  document.querySelectorAll("#privRow button,#privRow2 button").forEach(b=>b.classList.toggle("act", b.dataset.priv===roomPrivacy));
+}
+function renderInviteAvatars(){
+  const box=$("inviteAvatars"); if(!box) return; box.innerHTML="";
+  const search=document.createElement("button"); search.className="av"; search.textContent="🔍";
+  search.style.cssText="background:rgba(255,255,255,.12);cursor:pointer";
+  search.onclick=()=>switchTab("friends");
+  box.appendChild(search);
+  myFriends().slice(0,6).forEach(fr=>{
+    const a=avatarEl(fr.name||fr.username,""); a.title="@"+fr.username; a.style.cursor="pointer";
+    a.onclick=()=>shareOrCopy("Zaylo 🍿","@"+fr.username+" تعال شاهد معي في «Zaylo» 🍿"+(roomTitle?" «"+roomTitle+"»":"")+" — ادخل بنقرة:", inviteLink());
+    box.appendChild(a);
+  });
+  members.filter(m=>m.id!==clientId).slice(0,4).forEach(m=>box.appendChild(avatarEl(m.name,m.av)));
+}
+async function saveMeta(patch){
+  if(!online || !room) return;
+  const meta=await fbGet("/rooms/"+room+"/meta") || {};
+  await fbPut("/rooms/"+room+"/meta", {...meta, ...patch});
+}
+async function setPrivacy(priv){
+  if(!room) return;
+  if(leaderId!==clientId){ toast("تغيير خصوصية الغرفة صلاحية القائد 👑"); updatePrivacyUI(); return; }
+  roomPrivacy=priv;
+  roomType = priv==="friends" ? "friends" : priv==="private" ? "private" : "public";
+  const patch={privacy:priv, type:roomType};
+  if(roomType==="friends") patch.allowed=[...new Set([myUsername, ...myFriends().map(f=>f.username)])];
+  await saveMeta(patch);
+  if(roomType==="public") updatePublicIndex(); else if(online) fbDelete("/publicRooms/"+room);
+  updatePrivacyUI(); computeLeader();
+  toast(priv==="public"?"🌐 الغرفة عامة — تظهر بالخلاصة":priv==="nearby"?"📍 بالقرب منك — تظهر بالخلاصة العامة حالياً (لا موقع جغرافي بعد)":priv==="friends"?"👥 الأصدقاء فقط":"🔒 المدعوون فقط — برابط الدعوة");
+}
+document.querySelectorAll("#privRow button,#privRow2 button").forEach(b=>b.onclick=()=>setPrivacy(b.dataset.priv));
+const MODE_NOTES={vote:"التصويت: الأكثر تصويتاً في الطابور يُشغَّل تالياً.",direct:"تشغيل مباشر: أي عضو يقدر يشغّل فيديو عند الجميع فوراً.",auto:"التشغيل التلقائي: عند انتهاء الفيديو يُشغَّل التالي من الطابور تلقائياً.",leader:"اختيار المسؤول: القائد وحده يختار ما يُشغَّل من الطابور."};
+function updateSettingsUI(){
+  document.querySelectorAll("#modeRow button").forEach(b=>b.classList.toggle("act", b.dataset.mode===playbackMode));
+  $("modeNote").textContent=MODE_NOTES[playbackMode]||"";
+  const leader=members.find(m=>m.id===leaderId);
+  $("settingsLeaderNote").textContent = leader ? ("يمكن لـ"+leader.name+" فقط تغيير إعدادات الغرفة.") : "";
+  $("togVoice").classList.toggle("on", voiceMode!=="none");
+  $("voiceStateNote").textContent = voiceMode==="none" ? "الميكروفونات مقفلة" : voiceMode==="leader" ? "المايك للقائد فقط" : "تم تمكين الميكروفونات";
+  $("togSkipAds").classList.toggle("on", !!roomSettings.skipAds);
+  $("togAdult").classList.toggle("on", !!roomSettings.adultBlock);
+  $("togTranslate").classList.toggle("on", !!roomSettings.autoTranslate);
+  $("togFloat").classList.toggle("on", !!roomSettings.floating);
+  $("volBalance").value = roomSettings.volBalance ?? 80;
+  updatePrivacyUI();
+}
+document.querySelectorAll("#modeRow button").forEach(b=>b.onclick=async ()=>{
+  if(leaderId!==clientId){ toast("وضع التشغيل يغيّره القائد 👑"); return; }
+  playbackMode=b.dataset.mode; updateSettingsUI(); renderQueue();
+  await saveMeta({playbackMode});
+  toast(MODE_NOTES[playbackMode]);
+});
+function bindToggle(id, key, localOnly){
+  $(id).onclick=async ()=>{
+    if(!localOnly && leaderId!==clientId){ toast("هذا الإعداد يغيّره القائد 👑"); return; }
+    roomSettings[key]=!roomSettings[key];
+    if(key==="adultBlock"){ adultBlockOn=roomSettings.adultBlock; localStorage.setItem("sahra-adult-hide", adultBlockOn?"1":"0"); $("adultHide").checked=adultBlockOn; loadPublicRooms(); }
+    if(key==="floating" && roomSettings.floating) $("pipBtn").click();
+    updateSettingsUI();
+    if(!localOnly) await saveMeta({settings:roomSettings});
+  };
+}
+bindToggle("togSkipAds","skipAds"); bindToggle("togAdult","adultBlock",true);
+bindToggle("togTranslate","autoTranslate"); bindToggle("togFloat","floating",true);
+$("togVoice").onclick=()=>{ if(leaderId!==clientId){ toast("الدردشة الصوتية يتحكم بها القائد 👑"); return; }
+  $(voiceMode==="none" ? "vmAll" : "vmNone").click(); setTimeout(updateSettingsUI,300); };
+$("volBalance").addEventListener("input", e=>{
+  const v=+e.target.value; roomSettings.volBalance=v;
+  if(playerReady && player.setVolume) try{ player.setVolume(v); }catch(_){}
+  document.querySelectorAll("audio[id^=voice-]").forEach(a=>a.volume=(100-v)/100);
+});
+$("roomGear").onclick=()=>{ updateSettingsUI(); $("settingsSheet").classList.remove("hidden"); };
+$("settingsClose").onclick=()=>$("settingsSheet").classList.add("hidden");
+$("settingsSheet").addEventListener("click", e=>{ if(e.target.id==="settingsSheet") e.target.classList.add("hidden"); });
+$("roomClose").onclick=()=>leaveRoom();
+$("roomSearch").onclick=()=>switchTab("create");
+$("roomPeople").onclick=()=>{ const f=[...document.querySelectorAll("#roomCard details.fold")][0]; if(f){ f.open=true; f.scrollIntoView({behavior:"smooth"}); } };
+$("nextBtn").onclick=()=>$("playNextBtn").click();
+$("likeBtn").onclick=()=>{
+  if(!currentVideo){ toast("شغّل فيديو أولاً ثم اضغط ♡"); return; }
+  let likes=[]; try{ likes=JSON.parse(localStorage.getItem("sahra-likes")||"[]"); }catch(_){}
+  if(likes.some(x=>x.id===currentVideo)){ likes=likes.filter(x=>x.id!==currentVideo); toast("أُزيل من Likes"); }
+  else{ likes.unshift({id:currentVideo, title:roomTitle||"فيديو يوتيوب", at:Date.now()}); toast("♥ حُفظ في Likes — تلقاه في شاشة المصادر"); }
+  localStorage.setItem("sahra-likes", JSON.stringify(likes.slice(0,100)));
+  $("likeBtn").textContent=isLiked(currentVideo)?"♥":"♡";
+};
+/* شريط الدردشة */
+$("mentionBtn").onclick=()=>{ $("chatIn").value+="@"; $("chatIn").focus(); };
+$("addFriendBtn").onclick=()=>switchTab("friends");
+$("chatShareBtn").onclick=()=>$("inviteBtn").click();
+$("chatGlobeBtn").onclick=()=>{ updateSettingsUI(); $("settingsSheet").classList.remove("hidden"); };
+$("imgBtn").onclick=()=>$("imgFile").click();
+$("imgFile").addEventListener("change", ()=>{
+  const f=$("imgFile").files[0]; if(!f || !room) return;
+  const img=new Image(); const url=URL.createObjectURL(f);
+  img.onload=()=>{
+    const c=document.createElement("canvas"); const scale=Math.min(1, 640/img.width);
+    c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(url);
+    const data=c.toDataURL("image/jpeg",0.72);
+    if(data.length>850000){ toast("الصورة كبيرة جداً للإرسال عبر الغرفة"); return; }
+    const m={name:myName, username:myUsername, av:myAvatar, text:"🖼️ صورة", by:clientId, at:Date.now(), kind:"image", audio:data};
+    addMsg(m); fbPost("/rooms/"+room+"/chat", m);
+  };
+  img.src=url; $("imgFile").value="";
+});
+/* خدمات خارجية (DRM): فتح خارجي + عدّ تنازلي، بدون ادعاء مزامنة */
+document.querySelectorAll("#srcGrid [data-ext]").forEach(b=>{
+  b.onclick=async ()=>{
+    const [name,url]=b.dataset.ext.split("|");
+    extService={name,url};
+    if(room){
+      if(leaderId!==clientId){ toast("اختيار المصدر صلاحية القائد 👑"); return; }
+      switchTab("home"); chooseSource("netflix");
+    } else {
+      toast("جارٍ إنشاء غرفتك… 🍿");
+      if(!(await createFreshRoom("🎞️ ليلة "+name))) return;
+      chooseSource("netflix");
+    }
+    $("netflixTitle").placeholder="شنو راح تشاهدون على "+name+"؟";
+    $("sourceNote").textContent="🎞️ "+name+": لا تضمين (DRM) — عدّ تنازلي وابدأوا معاً يدوياً.";
+    const warn=document.querySelector("#netflixPanel .warn");
+    if(warn) warn.textContent="🎞️ "+name+" يمنع تشغيله داخل التطبيقات الخارجية (حماية DRM) فلا يمكن تضمينه أو مزامنته تلقائياً هنا. الحل: كل واحد يفتحه عنده على نفس العنوان، والقائد يطلق عدّاً تنازلياً يصل للجميع، وعند «ابدأوا الآن» تضغطون تشغيل بنفس اللحظة.";
+    $("netflixOpenBtn").textContent="↗️ افتح "+name;
+    toast("🎞️ "+name+" يمنع التشغيل داخل التطبيقات (DRM) — كل واحد يفتحه عنده والقائد يطلق العدّ التنازلي");
+  };
+});
+/* الرئيسية */
+$("topAvatar").onclick=()=>switchTab("profile");
+$("topFriends").onclick=()=>switchTab("friends");
+function refreshTopAvatar(){
+  const photos=JSON.parse(localStorage.getItem("sahra-gallery")||"[]");
+  $("topAvatar").innerHTML = photos.length ? '<img src="'+photos[0]+'" alt="">' : (myAvatar||"👤");
+}
+$("homeSearchBtn").onclick=()=>{
+  const q=$("homeSearch").value.trim(); if(!q){ $("homeSearch").focus(); return; }
+  switchTab("create"); $("ytSearch").value=q; ytSearch();
+};
+$("homeSearch").addEventListener("keydown", e=>{ if(e.key==="Enter") $("homeSearchBtn").click(); });
+$("homeGlobe").onclick=()=>{ loadPublicRooms(); toast("🌐 الغرف العامة الشغّالة الآن"); };
+$("srcSearch").addEventListener("keydown", e=>{ if(e.key==="Enter"){ $("ytSearch").value=$("srcSearch").value; ytSearch(); } });
+$("notifBtn").onclick=async ()=>{
+  if(!("Notification" in window)){ toast("الإشعارات غير مدعومة في هذا المتصفح"); return; }
+  const perm=await Notification.requestPermission();
+  toast(perm==="granted" ? "🔔 فُعّلت إشعارات المتصفح — تنبيهات الدعوات الفورية تحتاج خادم إشعارات لاحقاً" : "لم تُفعَّل الإشعارات — تقدر تفعّلها من إعدادات المتصفح");
+  if(perm==="granted") $("notifBtn").style.display="none";
+};
+if("Notification" in window && Notification.permission==="granted") $("notifBtn").style.display="none";
+$("adultHide").checked=adultBlockOn;
+$("adultHide").addEventListener("change", ()=>{
+  adultBlockOn=$("adultHide").checked; roomSettings.adultBlock=adultBlockOn;
+  localStorage.setItem("sahra-adult-hide", adultBlockOn?"1":"0"); loadPublicRooms();
+});
+/* الدعوات: روابط غرف وصلتك */
+(function invites(){
+  const q=new URLSearchParams(location.search);
+  let inv=[]; try{ inv=JSON.parse(localStorage.getItem("sahra-invites")||"[]"); }catch(_){}
+  if(q.get("room") && !inv.some(x=>x.room===q.get("room"))){
+    inv.unshift({room:q.get("room"), at:Date.now()});
+    localStorage.setItem("sahra-invites", JSON.stringify(inv.slice(0,10)));
+  }
+  const box=$("invitesBox");
+  if(!inv.length) return;
+  const h=document.createElement("div"); h.className="sectrow"; h.innerHTML="الدعوات ✉️";
+  box.appendChild(h);
+  inv.slice(0,3).forEach(x=>{
+    const d=document.createElement("div"); d.className="friend";
+    const g=document.createElement("span"); g.className="grow"; g.textContent="🎬 دعوة لغرفة: "+x.room;
+    const b=document.createElement("button"); b.textContent="ادخل ▶️";
+    b.onclick=()=>{ $("room").value=x.room; join(); };
+    d.append(g,b); box.appendChild(d);
+  });
+})();
+/* البروفايل */
+(function buildProfile(){
+  const head=document.createElement("div"); head.className="profhead";
+  head.innerHTML='<div class="row1"><div class="profav" id="profAv">👤</div><div style="flex:1;min-width:0">'
+    +'<div id="profName" style="font-size:26px;font-weight:800"></div>'
+    +'<div class="sub" id="profUser" style="direction:ltr;text-align:right"></div>'
+    +'<div class="sub">🇮🇶 <span style="color:#3ddc97">●</span> متصل</div></div></div>'
+    +'<div class="proftabs"><button type="button" data-ptab="main" class="act">الملف الشخصي</button>'
+    +'<button type="button" data-ptab="gallery">المعرض</button><button type="button" data-ptab="settings">الإعدادات</button></div>';
+  const main=document.createElement("div"); main.id="profMain";
+  main.innerHTML='<div class="sectrow">النبذة</div><p class="sub" id="profBio" style="font-size:15px"></p>'
+    +'<div class="statgrid"><div class="statbox"><b id="statTime">0</b>وقت في zaylo</div>'
+    +'<div class="statbox"><b id="statRooms">0</b>غرف دخلتها</div></div>'
+    +'<div class="sectrow">المعرض <span class="sub" id="galCount"></span></div>'
+    +'<div class="gallery" id="gallery"></div>'
+    +'<input type="file" id="galFile" accept="image/*" class="hidden">'
+    +'<p class="sub mt">صور المعرض تُحفظ على جهازك فقط (حتى 6 صور).</p>';
+  const tp=$("tabProfile");
+  tp.insertBefore(main, tp.firstChild); tp.insertBefore(head, tp.firstChild);
+  function renderGallery(){
+    let photos=[]; try{ photos=JSON.parse(localStorage.getItem("sahra-gallery")||"[]"); }catch(_){}
+    const g=$("gallery"); g.innerHTML="";
+    const add=document.createElement("button"); add.className="g"; add.textContent="＋";
+    add.onclick=()=>$("galFile").click(); g.appendChild(add);
+    photos.forEach((src,i)=>{
+      const d=document.createElement("button"); d.className="g";
+      const im=document.createElement("img"); im.src=src; d.appendChild(im);
+      d.onclick=()=>{ if(confirm("حذف هذه الصورة من المعرض؟")){
+        photos.splice(i,1); localStorage.setItem("sahra-gallery", JSON.stringify(photos));
+        renderGallery(); refreshProfile(); } };
+      g.appendChild(d);
+    });
+    $("galCount").textContent="("+photos.length+")";
+  }
+  $("galFile").addEventListener("change", ()=>{
+    const f=$("galFile").files[0]; if(!f) return;
+    let photos=[]; try{ photos=JSON.parse(localStorage.getItem("sahra-gallery")||"[]"); }catch(_){}
+    if(photos.length>=6){ toast("المعرض ممتلئ (6 صور) — احذف صورة أولاً"); return; }
+    const img=new Image(); const url=URL.createObjectURL(f);
+    img.onload=()=>{
+      const c=document.createElement("canvas"); const scale=Math.min(1, 480/Math.max(img.width,img.height));
+      c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+      const data=c.toDataURL("image/jpeg",0.75);
+      if(data.length>350000){ toast("الصورة كبيرة جداً للحفظ على الجهاز"); return; }
+      photos.unshift(data); localStorage.setItem("sahra-gallery", JSON.stringify(photos));
+      renderGallery(); refreshProfile(); toast("أُضيفت للمعرض 🖼️");
+    };
+    img.src=url; $("galFile").value="";
+  });
+  window.refreshProfile=function(){
+    $("profName").textContent=$("name").value.trim()||localStorage.getItem("sahra-name")||"ضيف";
+    const u=$("username").value.trim()||localStorage.getItem("sahra-username")||"";
+    $("profUser").textContent=u?"@"+u+" 🇮🇶":"";
+    $("profBio").textContent=$("bio").value.trim()||localStorage.getItem("sahra-bio")||"اكتب نبذتك من الإعدادات…";
+    let photos=[]; try{ photos=JSON.parse(localStorage.getItem("sahra-gallery")||"[]"); }catch(_){}
+    $("profAv").innerHTML=photos.length?'<img src="'+photos[0]+'" alt="">':(myAvatar||"👤");
+    const sec=+localStorage.getItem("sahra-time-sec")||0;
+    $("statTime").textContent=sec>=3600?(sec/3600).toFixed(1)+" ساعة":Math.round(sec/60)+" دقيقة";
+    $("statRooms").textContent=+localStorage.getItem("sahra-rooms-joined")||0;
+    refreshTopAvatar();
+  };
+  head.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{
+    head.querySelectorAll("[data-ptab]").forEach(x=>x.classList.toggle("act", x===b));
+    const t=b.dataset.ptab;
+    $("profMain").classList.toggle("hidden", t==="settings");
+    $("joinCard").classList.toggle("hidden", t!=="settings");
+    if(t==="gallery") $("gallery").scrollIntoView({behavior:"smooth"});
+    refreshProfile();
+  });
+  $("joinCard").classList.add("hidden");
+  renderGallery(); refreshProfile();
+  ["name","username","bio"].forEach(id=>$(id).addEventListener("change", refreshProfile));
+})();
+setInterval(()=>{ localStorage.setItem("sahra-time-sec", String((+localStorage.getItem("sahra-time-sec")||0)+30)); }, 30000);
+setInterval(()=>{ $("srcNext").classList.toggle("hidden", curTab!=="create"); }, 600);
+$("srcNext").onclick=()=>{ $("ytSearch").focus(); $("ytSearch").scrollIntoView({behavior:"smooth",block:"center"}); };
+/* شاشة البداية */
+setTimeout(()=>{ const sp=$("splash"); sp.classList.add("gone"); setTimeout(()=>sp.remove(), 700); }, 1100);
+refreshTopAvatar();
+
 </script>
 </body>
 </html>
