@@ -1791,7 +1791,7 @@ $("recCancelBtn").onclick = ()=>stopRec(true);
 
 /* ---------- دعوة صديق ومشاركة التطبيق ---------- */
 const CANONICAL_URL="https://wolf1997xo.github.io/zaylo/";
-function inviteLink(){ return CANONICAL_URL + "?room=" + encodeURIComponent(room) + "&v=41"; }
+function inviteLink(){ return CANONICAL_URL + "?room=" + encodeURIComponent(room) + "&v=42"; }
 async function shareOrCopy(title, text, url){
   if(navigator.share){
     try{ await navigator.share({title, text, url}); return; }
@@ -1997,8 +1997,12 @@ function applyPlaybackUI(){
   });
 }
 function computeLeader(){
-  const present = members.filter(m=>Date.now()-m.at < 90000)
-    .sort((a,b)=>(a.joinedAt-b.joinedAt) || String(a.id).localeCompare(String(b.id)));
+  const now = Date.now();
+  /* الذات لا تُفلتر أبداً، ومهلة الآخرين 180ث تتحمّل انحراف ساعة الهاتف وبطء الشبكة */
+  let present = members.filter(m=>m.id===clientId || now-m.at < 180000);
+  if(room && !present.some(m=>m.id===clientId))
+    present.push({id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt:joinedAt||now,at:now});
+  present = present.sort((a,b)=>(a.joinedAt-b.joinedAt) || String(a.id).localeCompare(String(b.id)));
   members = present;
   if(metaLeaderId && present.some(m=>m.id===metaLeaderId)) leaderId = metaLeaderId; /* قيادة مُسلَّمة تثبت */
   else if(metaLeaderId) leaderId = present.length ? present[0].id : ""; /* القائد المُسلَّم له غادر: الأقدم، والأصلي لا يسرقها */
@@ -2937,6 +2941,65 @@ async function joinInner(){
   roomTitle = $("roomTitle").value.trim();
   forcedOut = false; joinedAt = Date.now(); kickedMap = {};
   let metaPayload=null, metaConfirmed=false;
+  /* v42: الحضور والنبض يبدآن فوراً ولا ينتظران meta — بطء/فشل قراءة meta
+     كان يعلّق الواجهة على «جارٍ الاتصال» وقائمة أعضاء فارغة رغم وصول الحضور */
+  const joinRoom = room;
+  members = [{id:clientId, name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()}];
+  computeLeader();
+  let presenceStarted=false, metaFixing=false, lastSave=0;
+  const presencePayload=()=>({name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()});
+  const writePresence=async()=>{
+    const ok = await fbWriteRetry("/rooms/"+joinRoom+"/presence/"+clientId,"PUT",presencePayload(),3);
+    if(ok){ window.__presenceOkRoom=joinRoom; }
+    else if(room===joinRoom){
+      toast("⚠️ لم يصل حضورك للغرفة — اضغط هنا لإعادة المحاولة");
+      const el=$("toast"); el.style.cursor="pointer";
+      el.onclick=()=>{ el.onclick=null; toast("جارٍ إعادة الاتصال… 🍿"); writePresence(); };
+    }
+    return ok;
+  };
+  const applyPresence = data=>{
+    if(room!==joinRoom) return;
+    if(!data){ members=[{id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()}]; computeLeader(); return; }
+    members = Object.entries(data).filter(([,p])=>p).map(([id,p])=>({id, name:p.name||"ضيف", username:p.username||"", av:p.av||"", hideUser:!!p.hideUser, joinedAt:p.joinedAt||p.at||0, at:p.at||0}));
+    if(roomType==="public" && !members.some(m=>Date.now()-m.at<180000)) fbDelete("/publicRooms/"+joinRoom);
+    if(!members.some(m=>m.id===clientId)) members.push({id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()});
+    computeLeader();
+    if(firstPresence){ firstPresence=false; knownMembers=new Set(members.map(m=>m.id)); }
+    else if(knownMembers){
+      members.forEach(m=>{ if(!knownMembers.has(m.id)) sysJoin(m); });
+      knownMembers=new Set(members.map(m=>m.id));
+    }
+  };
+  const beat = ()=>{
+    if(room!==joinRoom) return;
+    fbPut("/rooms/"+joinRoom+"/presence/"+clientId, presencePayload()); pushGlobalPresence();
+    if(metaPayload && !metaConfirmed && !metaFixing){ metaFixing=true;
+      fbWriteRetry("/rooms/"+joinRoom+"/meta","PUT",metaPayload,3).then(ok=>{ metaConfirmed=ok; metaFixing=false; }); }
+    if(Date.now()-lastSave>60000){ lastSave=Date.now(); saveLastRoom(); }
+    const me = members.find(m=>m.id===clientId); if(me) me.at = Date.now();
+    computeLeader(); updatePublicIndex();
+  };
+  const startPresence=()=>{
+    if(!online || presenceStarted) return; presenceStarted=true;
+    writePresence();
+    heartbeat = setInterval(beat, 8000);
+    window.__zayloBeat=beat;
+    esPresence = listen("/rooms/"+joinRoom+"/presence", applyPresence);
+    clearInterval(window.__presencePoll);
+    window.__presencePoll = setInterval(async ()=>{
+      if(room!==joinRoom || !online) return;
+      const data = await fbGet("/rooms/"+joinRoom+"/presence", 5000);
+      if(data) applyPresence(data);
+    }, 5000);
+  };
+  startPresence();
+  setTimeout(()=>{ /* حارس أخير: لا قائمة فارغة ولا تعليق صامت */
+    if(room!==joinRoom) return;
+    if(!members.some(m=>m.id===clientId)){ members.push({id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()}); }
+    computeLeader();
+    if(window.__presenceOkRoom!==joinRoom) writePresence();
+  }, 12000);
   if(online){
     let [meta, kicked] = await Promise.all([fbGet("/rooms/"+room+"/meta",3500), fbGet("/rooms/"+room+"/kicked",3500)]);
     for(let i=0;i<2 && meta===undefined;i++){ await sleepMs(800); meta=await fbGet("/rooms/"+room+"/meta",3500); }
@@ -2949,6 +3012,9 @@ async function joinInner(){
     }
     kickedMap = kicked || {};
     if(kickedMap[clientId]){
+      clearInterval(heartbeat); clearInterval(window.__presencePoll);
+      if(esPresence) esPresence.close();
+      fbDelete("/rooms/"+joinRoom+"/presence/"+clientId);
       toast("🚫 أنت مطرود من هذه الغرفة — اطلب من القائد رفع الطرد"); room=""; hideRoomShell(); return;
     }
     if(meta && meta.ownerId){
@@ -3037,40 +3103,7 @@ async function joinInner(){
       }
       renderMembers();
     });
-    let metaFixing=false, lastSave=0;
-    const beat = ()=>{
-      fbPut("/rooms/"+room+"/presence/"+clientId, {name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()}); pushGlobalPresence();
-      if(metaPayload && !metaConfirmed && !metaFixing){ metaFixing=true;
-        fbWriteRetry("/rooms/"+room+"/meta","PUT",metaPayload,3).then(ok=>{ metaConfirmed=ok; metaFixing=false; }); }
-      if(Date.now()-lastSave>60000){ lastSave=Date.now(); saveLastRoom(); }
-      const me = members.find(m=>m.id===clientId); if(me) me.at = Date.now();
-      computeLeader(); updatePublicIndex();
-    };
-    await fbWriteRetry("/rooms/"+room+"/presence/"+clientId,"PUT",
-      {name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()},2);
-    beat(); heartbeat = setInterval(beat, 8000);
-    window.__zayloBeat=beat; /* رجوع من تطبيق آخر: حضور فوري بدل انتظار المؤقّت */
-    const applyPresence = data=>{
-      if(!data){ members=[{id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()}]; computeLeader(); return; }
-      members = Object.entries(data).filter(([,p])=>p).map(([id,p])=>({id, name:p.name||"ضيف", username:p.username||"", av:p.av||"", hideUser:!!p.hideUser, joinedAt:p.joinedAt||p.at||0, at:p.at||0}));
-      if(roomType==="public" && !members.some(m=>Date.now()-m.at<90000)) fbDelete("/publicRooms/"+room);
-      if(!members.some(m=>m.id===clientId)) members.push({id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()});
-      computeLeader();
-      if(firstPresence){ firstPresence=false; knownMembers=new Set(members.map(m=>m.id)); }
-      else if(knownMembers){
-        members.forEach(m=>{ if(!knownMembers.has(m.id)) sysJoin(m); });
-        knownMembers=new Set(members.map(m=>m.id));
-      }
-    };
-    esPresence = listen("/rooms/"+room+"/presence", applyPresence);
-    /* بديل احتياطي: بعض المتصفحات داخل واتساب/تليكرام تحجب البث المباشر SSE،
-       فنسحب الحضور كل 5 ثوانٍ أيضاً حتى يظهر الصديق دائماً */
-    clearInterval(window.__presencePoll);
-    window.__presencePoll = setInterval(async ()=>{
-      if(!room || !online) return;
-      const data = await fbGet("/rooms/"+room+"/presence", 5000);
-      if(data) applyPresence(data);
-    }, 5000);
+    startPresence(); beat(); /* الحضور بدأ مبكراً في v42؛ هذا تأكيد فقط */
   } else {
     updatePublicIndex();
   }
