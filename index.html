@@ -1791,7 +1791,7 @@ $("recCancelBtn").onclick = ()=>stopRec(true);
 
 /* ---------- دعوة صديق ومشاركة التطبيق ---------- */
 const CANONICAL_URL="https://wolf1997xo.github.io/zaylo/";
-function inviteLink(){ return CANONICAL_URL + "?room=" + encodeURIComponent(room) + "&v=42"; }
+function inviteLink(){ return CANONICAL_URL + "?room=" + encodeURIComponent(room) + "&v=43"; }
 async function shareOrCopy(title, text, url){
   if(navigator.share){
     try{ await navigator.share({title, text, url}); return; }
@@ -1999,7 +1999,7 @@ function applyPlaybackUI(){
 function computeLeader(){
   const now = Date.now();
   /* الذات لا تُفلتر أبداً، ومهلة الآخرين 180ث تتحمّل انحراف ساعة الهاتف وبطء الشبكة */
-  let present = members.filter(m=>m.id===clientId || now-m.at < 180000);
+  let present = members.filter(m=>m.id===clientId || (m.until ? now < m.until : now-m.at < 180000));
   if(room && !present.some(m=>m.id===clientId))
     present.push({id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt:joinedAt||now,at:now});
   present = present.sort((a,b)=>(a.joinedAt-b.joinedAt) || String(a.id).localeCompare(String(b.id)));
@@ -2708,7 +2708,7 @@ function renderFriends(){
       const code = room || $("room").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
       if(!code){ toast("ادخل غرفة أولاً أو اكتب رمزها ثم ادعُ صديقك"); return; }
       shareOrCopy("Zaylo 🍿", "@"+fr.username+" تعال شاهد معي في «Zaylo» 🍿 ادخل برمز: "+code,
-        CANONICAL_URL+"?room="+encodeURIComponent(code)+"&v=40");
+        CANONICAL_URL+"?room="+encodeURIComponent(code)+"&v=43");
     };
     const del=document.createElement("button"); del.className="ghost"; del.textContent="حذف";
     del.onclick=()=>{ saveFriends(myFriends().filter(x=>x.username!==fr.username)); renderFriends(); };
@@ -2937,7 +2937,8 @@ async function joinInner(){
       ph.querySelector("div:last-child").textContent = "اختر فيديو للبدء من 🔍";
   }, 8000);
   window.__clearJoinWatchdog = ()=>clearTimeout(joinWatchdog);
-  await ensureUsername(); /* لا يفشل أبداً: اليوزر لا يمنع الدخول */
+  /* v43: لا تنتظر اليوزر قبل الحضور — على شبكة بطيئة أخّر حضور المضيف ~22ث
+     فدخل الضيف قبله ووجده وحده. اليوزر يُحجز بالتوازي بعد بدء الحضور. */
   roomTitle = $("roomTitle").value.trim();
   forcedOut = false; joinedAt = Date.now(); kickedMap = {};
   let metaPayload=null, metaConfirmed=false;
@@ -2947,7 +2948,7 @@ async function joinInner(){
   members = [{id:clientId, name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()}];
   computeLeader();
   let presenceStarted=false, metaFixing=false, lastSave=0;
-  const presencePayload=()=>({name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()});
+  const presencePayload=()=>({name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now(), until:Date.now()+240000});
   const writePresence=async()=>{
     const ok = await fbWriteRetry("/rooms/"+joinRoom+"/presence/"+clientId,"PUT",presencePayload(),3);
     if(ok){ window.__presenceOkRoom=joinRoom; }
@@ -2961,7 +2962,7 @@ async function joinInner(){
   const applyPresence = data=>{
     if(room!==joinRoom) return;
     if(!data){ members=[{id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()}]; computeLeader(); return; }
-    members = Object.entries(data).filter(([,p])=>p).map(([id,p])=>({id, name:p.name||"ضيف", username:p.username||"", av:p.av||"", hideUser:!!p.hideUser, joinedAt:p.joinedAt||p.at||0, at:p.at||0}));
+    members = Object.entries(data).filter(([,p])=>p).map(([id,p])=>({id, name:p.name||"ضيف", username:p.username||"", av:p.av||"", hideUser:!!p.hideUser, joinedAt:p.joinedAt||p.at||0, at:p.at||0, until:p.until||0}));
     if(roomType==="public" && !members.some(m=>Date.now()-m.at<180000)) fbDelete("/publicRooms/"+joinRoom);
     if(!members.some(m=>m.id===clientId)) members.push({id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()});
     computeLeader();
@@ -2994,6 +2995,7 @@ async function joinInner(){
     }, 5000);
   };
   startPresence();
+  ensureUsername().then(()=>{ if(room===joinRoom) beat(); }).catch(()=>{});
   setTimeout(()=>{ /* حارس أخير: لا قائمة فارغة ولا تعليق صامت */
     if(room!==joinRoom) return;
     if(!members.some(m=>m.id===clientId)){ members.push({id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()}); }
@@ -3063,7 +3065,8 @@ async function joinInner(){
   queueItems=[]; renderQueue();
   $("roomName").textContent = room;
   history.replaceState(null,"","?room="+encodeURIComponent(room));
-  members = [{id:clientId, name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()}];
+  /* v43: لا تمسح الأعضاء هنا — كان يمحو حضور من وصل أثناء انتظار meta */
+  if(!members.some(m=>m.id===clientId)) members.push({id:clientId, name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now(), until:Date.now()+240000});
   showSource("youtube"); sourceData={};
   computeLeader();
   if(online){
@@ -3103,7 +3106,8 @@ async function joinInner(){
       }
       renderMembers();
     });
-    startPresence(); beat(); /* الحضور بدأ مبكراً في v42؛ هذا تأكيد فقط */
+    startPresence(); beat(); /* الحضور بدأ مبكراً؛ هذا تأكيد فقط */
+    fbGet("/rooms/"+joinRoom+"/presence",5000).then(d=>{ if(d) applyPresence(d); });
   } else {
     updatePublicIndex();
   }
@@ -3526,7 +3530,7 @@ function renderAvatarPicker(){
        الحضور يبهت وحده بعد 90 ثانية إن لم ترجع، ويرجع فوراً عند عودتك. */
     if(!online || !room) return;
     try{ fetch(db("/rooms/"+room+"/presence/"+clientId), {method:"PUT", keepalive:true,
-      body:JSON.stringify({name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()})}).catch(()=>{}); }catch(_){}
+      body:JSON.stringify({name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now(), until:Date.now()+900000})}).catch(()=>{}); }catch(_){}
     saveLastRoom();
   };
   window.addEventListener("beforeunload", unloadCleanup);
@@ -5487,7 +5491,7 @@ refreshTopAvatar();
   function syncIdentity(){
     pushGlobalPresence();
     if(room && online) fbPut("/rooms/"+room+"/presence/"+clientId,
-      {name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()});
+      {name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now(), until:Date.now()+240000});
     if(window.refreshProfile) refreshProfile(); refreshTopAvatar();
     if(window.__zayloBackup) window.__zayloBackup();
   }
