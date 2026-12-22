@@ -1779,7 +1779,8 @@ $("recSendBtn").onclick = ()=>stopRec(false);
 $("recCancelBtn").onclick = ()=>stopRec(true);
 
 /* ---------- دعوة صديق ومشاركة التطبيق ---------- */
-function inviteLink(){ return location.origin + location.pathname + "?room=" + encodeURIComponent(room); }
+const CANONICAL_URL="https://wolf1997xo.github.io/zaylo/";
+function inviteLink(){ return CANONICAL_URL + "?room=" + encodeURIComponent(room); }
 async function shareOrCopy(title, text, url){
   if(navigator.share){
     try{ await navigator.share({title, text, url}); return; }
@@ -1792,7 +1793,7 @@ $("inviteBtn").onclick = ()=>shareOrCopy("Zaylo 🍿",
   "تعال شاهد معي في «Zaylo» 🍿 " + ("غرفة "+roomTypeLabel(roomType)) + (roomTitle ? " «"+roomTitle+"»" : "") + " — ادخل برمز: " + room, inviteLink());
 $("shareAppBtn").onclick = ()=>shareOrCopy("Zaylo 🍿",
   "جرّب «Zaylo» — شاهد فيديوهات يوتيوب مع أصدقائك بنفس اللحظة مع دردشة وبصمات صوتية 🍿",
-  location.origin + location.pathname);
+  CANONICAL_URL);
 
 /* ---------- تصغير على الشاشة (PiP) + إبقاء الشاشة مضيئة ---------- */
 let wakeLock = null, pipWin = null;
@@ -1985,7 +1986,7 @@ function applyPlaybackUI(){
   });
 }
 function computeLeader(){
-  const present = members.filter(m=>Date.now()-m.at < 20000)
+  const present = members.filter(m=>Date.now()-m.at < 90000)
     .sort((a,b)=>(a.joinedAt-b.joinedAt) || String(a.id).localeCompare(String(b.id)));
   members = present;
   if(metaLeaderId && present.some(m=>m.id===metaLeaderId)) leaderId = metaLeaderId; /* قيادة مُسلَّمة تثبت */
@@ -2692,7 +2693,7 @@ function renderFriends(){
       const code = room || $("room").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
       if(!code){ toast("ادخل غرفة أولاً أو اكتب رمزها ثم ادعُ صديقك"); return; }
       shareOrCopy("Zaylo 🍿", "@"+fr.username+" تعال شاهد معي في «Zaylo» 🍿 ادخل برمز: "+code,
-        location.origin+location.pathname+"?room="+encodeURIComponent(code));
+        CANONICAL_URL+"?room="+encodeURIComponent(code));
     };
     const del=document.createElement("button"); del.className="ghost"; del.textContent="حذف";
     del.onclick=()=>{ saveFriends(myFriends().filter(x=>x.username!==fr.username)); renderFriends(); };
@@ -3000,10 +3001,10 @@ async function join(){
       computeLeader(); updatePublicIndex();
     };
     beat(); heartbeat = setInterval(beat, 8000);
-    esPresence = listen("/rooms/"+room+"/presence", data=>{
+    const applyPresence = data=>{
       if(!data){ members=[{id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()}]; computeLeader(); return; }
       members = Object.entries(data).filter(([,p])=>p).map(([id,p])=>({id, name:p.name||"ضيف", username:p.username||"", av:p.av||"", hideUser:!!p.hideUser, joinedAt:p.joinedAt||p.at||0, at:p.at||0}));
-      if(roomType==="public" && !members.some(m=>Date.now()-m.at<20000)) fbDelete("/publicRooms/"+room);
+      if(roomType==="public" && !members.some(m=>Date.now()-m.at<90000)) fbDelete("/publicRooms/"+room);
       if(!members.some(m=>m.id===clientId)) members.push({id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()});
       computeLeader();
       if(firstPresence){ firstPresence=false; knownMembers=new Set(members.map(m=>m.id)); }
@@ -3011,7 +3012,16 @@ async function join(){
         members.forEach(m=>{ if(!knownMembers.has(m.id)) sysJoin(m); });
         knownMembers=new Set(members.map(m=>m.id));
       }
-    });
+    };
+    esPresence = listen("/rooms/"+room+"/presence", applyPresence);
+    /* بديل احتياطي: بعض المتصفحات داخل واتساب/تليكرام تحجب البث المباشر SSE،
+       فنسحب الحضور كل 5 ثوانٍ أيضاً حتى يظهر الصديق دائماً */
+    clearInterval(window.__presencePoll);
+    window.__presencePoll = setInterval(async ()=>{
+      if(!room || !online) return;
+      const data = await fbGet("/rooms/"+room+"/presence", 5000);
+      if(data) applyPresence(data);
+    }, 5000);
   } else {
     updatePublicIndex();
   }
@@ -3026,7 +3036,7 @@ function leaveRoom(){
     if(currentVideo && playerReady){ try{ fbPut("/rooms/"+wasRoom+"/state",{videoId:currentVideo,playing:false,time:player.getCurrentTime()||0,at:Date.now(),by:clientId,byName:myName}); }catch(_){} }
     fbPut("/rooms/"+wasRoom+"/meta",{type:roomType,privacy:roomPrivacy,playbackMode,settings:roomSettings,title:roomTitle,ownerId,ownerName:(members.find(m=>m.id===ownerId)||{}).name||myName,voiceMode,leaderId:metaLeaderId,muted:mutedMap,chatMuted:chatMutedMap,muteAll,updatedAt:Date.now()});
   }
-  clearInterval(window.__chatPoll);
+  clearInterval(window.__chatPoll); clearInterval(window.__presencePoll);
   [esState,esChat,esPresence,esMeta,esKicked,esSource,esQueue,esVoice].forEach(es=>{ if(es) es.close(); });
   esState=esChat=esPresence=esMeta=esKicked=esSource=esQueue=esVoice=null;
   pttStop();
@@ -3039,7 +3049,7 @@ function leaveRoom(){
   clearInterval(heartbeat);
   if(online && wasRoom){
     fbDelete("/rooms/"+wasRoom+"/presence/"+clientId);
-    const othersFresh = members.filter(m=>m.id!==clientId && Date.now()-m.at<20000).length;
+    const othersFresh = members.filter(m=>m.id!==clientId && Date.now()-m.at<90000).length;
     if(wasPublic && (alone || othersFresh===0)) fbDelete("/publicRooms/"+wasRoom);
   }
   $("stage").classList.remove("hasvideo"); room=""; currentVideo=""; members=[]; leaderId=""; kickedMap={}; voiceMode="all"; metaLeaderId=""; mutedMap={}; chatMutedMap={}; muteAll=false; pushGlobalPresence();
@@ -3061,7 +3071,7 @@ function leaveRoom(){
 }
 $("leaveBtn").onclick = leaveRoom;
 $("copyBtn").onclick = async ()=>{
-  const link = location.origin + location.pathname + "?room=" + encodeURIComponent(room);
+  const link = CANONICAL_URL + "?room=" + encodeURIComponent(room);
   try{ if(!navigator.clipboard || !navigator.clipboard.writeText) throw 0; await navigator.clipboard.writeText(link); toast("نُسخ رابط الدعوة 📋"); }
   catch(_){ prompt("انسخ الرابط:", link); }
 };
@@ -3415,7 +3425,7 @@ function renderAvatarPicker(){
   const unloadCleanup=()=>{
     if(!online || !room) return;
     try{ fetch(db("/rooms/"+room+"/presence/"+clientId), {method:"DELETE", keepalive:true}).catch(()=>{}); }catch(_){}
-    const othersFresh = members.filter(m=>m.id!==clientId && Date.now()-m.at<20000).length;
+    const othersFresh = members.filter(m=>m.id!==clientId && Date.now()-m.at<90000).length;
     if(roomType==="public" && othersFresh===0){
       try{ fetch(db("/publicRooms/"+room), {method:"DELETE", keepalive:true}).catch(()=>{}); }catch(_){}
     }
@@ -5533,7 +5543,12 @@ refreshTopAvatar();
 
   /* --- البداية: تعريفية أول مرة، ثم بوابة، والموقّع/الضيف يدخل مباشرة --- */
   let prevSigned=signedIn();
-  if(localStorage.getItem("sahra-intro-seen")!=="1" && !signedIn() && !guestChosen()){
+  if(pendingRoom && !signedIn() && !guestChosen()){
+    /* صديق وصل من رابط دعوة: يدخل غرفته مباشرة كضيف، بلا تعريفية ولا بوابة توقفه */
+    localStorage.setItem("sahra-guest","1"); localStorage.setItem("sahra-login-seen","1");
+    localStorage.setItem("sahra-intro-seen","1");
+    enterApp();
+  }else if(localStorage.getItem("sahra-intro-seen")!=="1" && !signedIn() && !guestChosen()){
     document.body.classList.add("gate-lock"); openIntro();
   }else if(signedIn() || guestChosen()){
     enterApp();
