@@ -1499,12 +1499,23 @@ async function postChat(m, el){
 const fbPut=(path,data)=>fbWrite(path,"PUT",data);
 const fbPost=(path,data)=>fbWrite(path,"POST",data);
 const fbDelete=path=>fbWrite(path,"DELETE");
+async function fbWriteRetry(path,method,data,tries){ /* كتابات لا يجوز أن تضيع بصمت (meta الغرفة) */
+  for(let i=0;i<(tries||3);i++){ if(await fbWrite(path,method,data,6000)) return true;
+    await new Promise(r=>setTimeout(r,600*(i+1))); }
+  return false; }
+const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
+/* آخر غرفة: تُحفظ حتى لا يتغيّر الرمز عند إعادة فتح التطبيق/تبديله */
+function readLastRoom(){ try{ const v=JSON.parse(localStorage.getItem("sahra-last-room")||"null");
+  return (v && v.room && Date.now()-(v.at||0) < 6*3600*1000) ? v : null; }catch(_){ return null; } }
+function saveLastRoom(){ try{ if(room) localStorage.setItem("sahra-last-room",
+  JSON.stringify({room, at:Date.now(), title:roomTitle||"", type:roomType||"private"})); }catch(_){} }
+window.__zayloLastRoom=readLastRoom;
 async function fbGet(path, ms){ if(!online) return null;
   const attempt=async()=>{ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(), ms||6000);
     const r=await fetch(db(path),{signal:ctl.signal}); clearTimeout(to); return r; };
   try{ let r=await attempt();
     if(r.status===401 && authToken){ authToken=""; r=await attempt(); }
-    return await r.json(); }catch(_){ return null; } }
+    return await r.json(); }catch(_){ return undefined; } } /* undefined=فشل شبكة، null=غير موجود فعلاً */
 function listen(path, cb){
   if(!online) return null;
   const es = new EventSource(db(path));
@@ -1530,7 +1541,7 @@ function pushFileState(playing){
   if(!room || !currentFileUrl) return;
   const fv=$("fileVideo");
   const st={kind:"file", url:currentFileUrl, playing:!!playing, time:fv.currentTime||0, at:Date.now(), by:clientId, byName:myName};
-  lastStateAt=st.at; fbPut("/rooms/"+room+"/state", st);
+  lastStateAt=st.at; fbWrite("/rooms/"+room+"/state","PUT",st,6000);
 }
 function pushState(playing){
   if(currentSource==="file"){ pushFileState(playing); return; }
@@ -1538,7 +1549,7 @@ function pushState(playing){
   const t = playerReady ? (player.getCurrentTime()||0) : Math.max(0,(Date.now()-ytFallbackAt)/1000);
   const st = {videoId:currentVideo, playing:!!playing, time:t, at:Date.now(), by:clientId, byName:myName};
   lastStateAt = st.at;
-  fbPut("/rooms/"+room+"/state", st);
+  fbWrite("/rooms/"+room+"/state","PUT",st,6000);
 }
 function applyState(st){
   if(!st || st.by === clientId || st.at <= lastStateAt) return;
@@ -1780,7 +1791,7 @@ $("recCancelBtn").onclick = ()=>stopRec(true);
 
 /* ---------- دعوة صديق ومشاركة التطبيق ---------- */
 const CANONICAL_URL="https://wolf1997xo.github.io/zaylo/";
-function inviteLink(){ return CANONICAL_URL + "?room=" + encodeURIComponent(room) + "&v=40"; }
+function inviteLink(){ return CANONICAL_URL + "?room=" + encodeURIComponent(room) + "&v=41"; }
 async function shareOrCopy(title, text, url){
   if(navigator.share){
     try{ await navigator.share({title, text, url}); return; }
@@ -1938,7 +1949,7 @@ async function loadPublicRooms(){
     let rooms = [];
     if(online){
       const data = await fbGet("/publicRooms", 3500);
-      if(data===null && feedRendered) return; /* فشل الشبكة: أبقِ المعروض */
+      if(data==null && feedRendered) return; /* فشل الشبكة: أبقِ المعروض */
       const now = Date.now();
       if(data){
         Object.entries(data).forEach(([code,v])=>{
@@ -2925,8 +2936,17 @@ async function joinInner(){
   await ensureUsername(); /* لا يفشل أبداً: اليوزر لا يمنع الدخول */
   roomTitle = $("roomTitle").value.trim();
   forcedOut = false; joinedAt = Date.now(); kickedMap = {};
+  let metaPayload=null, metaConfirmed=false;
   if(online){
-    const [meta, kicked] = await Promise.all([fbGet("/rooms/"+room+"/meta",3500), fbGet("/rooms/"+room+"/kicked",3500)]);
+    let [meta, kicked] = await Promise.all([fbGet("/rooms/"+room+"/meta",3500), fbGet("/rooms/"+room+"/kicked",3500)]);
+    for(let i=0;i<2 && meta===undefined;i++){ await sleepMs(800); meta=await fbGet("/rooms/"+room+"/meta",3500); }
+    const fromInvite=(new URLSearchParams(location.search).get("room")||"")===room;
+    if(fromInvite && meta==null){
+      /* وصلت من رابط دعوة والبيانات لم تظهر بعد: المضيف ربما يبدّل تطبيقاً لإرسال الرابط
+         أو كتابة meta ما زالت بالطريق — انتظرها بدل إنشاء غرفة فارغة وحدك */
+      toast("جارٍ دخول الغرفة… 🍿");
+      for(let i=0;i<6 && meta==null;i++){ await sleepMs(1000); meta=await fbGet("/rooms/"+room+"/meta",3500); }
+    }
     kickedMap = kicked || {};
     if(kickedMap[clientId]){
       toast("🚫 أنت مطرود من هذه الغرفة — اطلب من القائد رفع الطرد"); room=""; hideRoomShell(); return;
@@ -2940,14 +2960,21 @@ async function joinInner(){
       if(roomType==="friends" && ownerId!==clientId && !(meta.allowed||[]).includes(myUsername)){
         toast("👥 هذه غرفة أصدقاء فقط — صاحبها لم يضف يوزرك @"+myUsername+" لأصدقائه بعد"); room=""; hideRoomShell(); return;
       }
+      metaConfirmed = true;
       if(chosenType!==roomType) toast("هذه غرفة "+roomTypeLabel(roomType));
       else toast("↩️ رجعت الغرفة مثل ما كانت");
+    } else if(meta===undefined){
+      /* الشبكة لم تؤكد وجود الغرفة أو عدمه: ادخل ضيفاً ولا تكتب فوق بيانات المضيف */
+      ownerId = ""; roomType = chosenType; voiceMode = "all"; roomPrivacy = roomType; playbackMode = "vote";
+      metaLeaderId = ""; mutedMap = {}; chatMutedMap = {}; muteAll = false;
+      toast("جارٍ الاتصال بالغرفة… 🍿");
     } else {
       ownerId = clientId; roomType = chosenType; voiceMode = "all";
       const allowed = roomType==="friends" ? [...new Set([myUsername, ...myFriends().map(f=>f.username)])] : [];
       roomPrivacy = roomType; playbackMode = "vote";
       metaLeaderId = ""; mutedMap = {}; chatMutedMap = {}; muteAll = false;
-      fbPut("/rooms/"+room+"/meta", {type:roomType, privacy:roomPrivacy, playbackMode, settings:roomSettings, title:roomTitle, ownerId, ownerName:myName, allowed, voiceMode, leaderId:"", muted:{}, chatMuted:{}, muteAll:false, createdAt:Date.now()});
+      metaPayload = {type:roomType, privacy:roomPrivacy, playbackMode, settings:roomSettings, title:roomTitle, ownerId, ownerName:myName, allowed, voiceMode, leaderId:"", muted:{}, chatMuted:{}, muteAll:false, createdAt:Date.now()};
+      metaConfirmed = await fbWriteRetry("/rooms/"+room+"/meta","PUT",metaPayload,3);
       toast("أُنشئت غرفة "+roomTypeLabel(roomType)+" وأنت قائدها 👑"+(roomType==="friends"?" — يدخلها أصدقاؤك المضافون عندك فقط":""));
     }
   } else {
@@ -2955,6 +2982,7 @@ async function joinInner(){
     if(!owners[room]){ owners[room]={ownerId:clientId, type:chosenType, title:roomTitle}; localStorage.setItem("sahra-room-owners", JSON.stringify(owners)); }
     ownerId = owners[room].ownerId; roomType = owners[room].type; roomTitle = owners[room].title || roomTitle; voiceMode="all";
   }
+  saveLastRoom();
   localStorage.setItem("sahra-name", myName);
   localStorage.setItem("sahra-bio", ($("bio").value||"").trim());
   localStorage.setItem("sahra-rooms-joined", String((+localStorage.getItem("sahra-rooms-joined")||0)+1));
@@ -3009,12 +3037,19 @@ async function joinInner(){
       }
       renderMembers();
     });
+    let metaFixing=false, lastSave=0;
     const beat = ()=>{
       fbPut("/rooms/"+room+"/presence/"+clientId, {name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()}); pushGlobalPresence();
+      if(metaPayload && !metaConfirmed && !metaFixing){ metaFixing=true;
+        fbWriteRetry("/rooms/"+room+"/meta","PUT",metaPayload,3).then(ok=>{ metaConfirmed=ok; metaFixing=false; }); }
+      if(Date.now()-lastSave>60000){ lastSave=Date.now(); saveLastRoom(); }
       const me = members.find(m=>m.id===clientId); if(me) me.at = Date.now();
       computeLeader(); updatePublicIndex();
     };
+    await fbWriteRetry("/rooms/"+room+"/presence/"+clientId,"PUT",
+      {name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()},2);
     beat(); heartbeat = setInterval(beat, 8000);
+    window.__zayloBeat=beat; /* رجوع من تطبيق آخر: حضور فوري بدل انتظار المؤقّت */
     const applyPresence = data=>{
       if(!data){ members=[{id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()}]; computeLeader(); return; }
       members = Object.entries(data).filter(([,p])=>p).map(([id,p])=>({id, name:p.name||"ضيف", username:p.username||"", av:p.av||"", hideUser:!!p.hideUser, joinedAt:p.joinedAt||p.at||0, at:p.at||0}));
@@ -3045,11 +3080,13 @@ async function joinInner(){
   if(shared){ $("ytUrl").value = shared; sessionStorage.removeItem("sahra-shared"); $("loadBtn").click(); }
 }
 function leaveRoom(){
+  try{ localStorage.removeItem("sahra-last-room"); }catch(_){}
+  window.__zayloBeat=null;
   const wasRoom = room, wasPublic = roomType==="public", alone = members.length<=1;
   if(online && wasRoom){
     /* حفظ حالة الغرفة كاملة: من يفتح الدعوة متأخراً يلقاها مثل ما كانت */
     if(currentVideo && playerReady){ try{ fbPut("/rooms/"+wasRoom+"/state",{videoId:currentVideo,playing:false,time:player.getCurrentTime()||0,at:Date.now(),by:clientId,byName:myName}); }catch(_){} }
-    fbPut("/rooms/"+wasRoom+"/meta",{type:roomType,privacy:roomPrivacy,playbackMode,settings:roomSettings,title:roomTitle,ownerId,ownerName:(members.find(m=>m.id===ownerId)||{}).name||myName,voiceMode,leaderId:metaLeaderId,muted:mutedMap,chatMuted:chatMutedMap,muteAll,updatedAt:Date.now()});
+    fbWriteRetry("/rooms/"+wasRoom+"/meta","PUT",{type:roomType,privacy:roomPrivacy,playbackMode,settings:roomSettings,title:roomTitle,ownerId,ownerName:(members.find(m=>m.id===ownerId)||{}).name||myName,voiceMode,leaderId:metaLeaderId,muted:mutedMap,chatMuted:chatMutedMap,muteAll,updatedAt:Date.now()},3);
   }
   clearInterval(window.__chatPoll); clearInterval(window.__presencePoll);
   [esState,esChat,esPresence,esMeta,esKicked,esSource,esQueue,esVoice].forEach(es=>{ if(es) es.close(); });
@@ -3200,6 +3237,15 @@ async function createFreshRoom(title){
   if(pending && room !== pending && !window.__inviteDone){
     /* وصلت من رابط دعوة: ادخل غرفة الدعوة نفسها، لا تنشئ غرفة جديدة وحدك */
     $("room").value = pending; await join(); return !!room;
+  }
+  const last = readLastRoom();
+  if(last){
+    /* غرفتك الأخيرة ما زالت قائمة: ارجع لها بنفس الرمز بدل توليد رمز جديد كل مرة */
+    setChosenType(last.type==="public"||last.type==="friends" ? last.type : createType);
+    $("room").value = last.room;
+    $("roomTitle").value = (title||last.title||"غرفة مشاهدة 🍿").slice(0,40);
+    await join();
+    return !!room;
   }
   setChosenType(createType);
   $("room").value = "zaylo-" + Math.random().toString(36).slice(2,8);
@@ -3443,15 +3489,19 @@ function renderAvatarPicker(){
   const idle = window.requestIdleCallback ? cb=>requestIdleCallback(cb,{timeout:1500}) : cb=>setTimeout(cb,600);
   idle(()=>{ renderFriends(); renderFriendsLive(); pushGlobalPresence(); });
   const unloadCleanup=()=>{
+    /* تبديل التطبيق لإرسال رابط الدعوة ليس مغادرة: لا تحذف الحضور ولا الغرفة.
+       الحضور يبهت وحده بعد 90 ثانية إن لم ترجع، ويرجع فوراً عند عودتك. */
     if(!online || !room) return;
-    try{ fetch(db("/rooms/"+room+"/presence/"+clientId), {method:"DELETE", keepalive:true}).catch(()=>{}); }catch(_){}
-    const othersFresh = members.filter(m=>m.id!==clientId && Date.now()-m.at<90000).length;
-    if(roomType==="public" && othersFresh===0){
-      try{ fetch(db("/publicRooms/"+room), {method:"DELETE", keepalive:true}).catch(()=>{}); }catch(_){}
-    }
+    try{ fetch(db("/rooms/"+room+"/presence/"+clientId), {method:"PUT", keepalive:true,
+      body:JSON.stringify({name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now()})}).catch(()=>{}); }catch(_){}
+    saveLastRoom();
   };
   window.addEventListener("beforeunload", unloadCleanup);
   window.addEventListener("pagehide", unloadCleanup);
+  const revive=()=>{ if(document.visibilityState==="visible" && room && window.__zayloBeat) window.__zayloBeat(); };
+  document.addEventListener("visibilitychange", revive);
+  window.addEventListener("pageshow", revive);
+  window.addEventListener("online", revive);
   if("serviceWorker" in navigator){
     let updReloading=false;
     const applyUpdate=()=>{
@@ -5463,8 +5513,9 @@ refreshTopAvatar();
     document.body.classList.remove("gate-lock");
     sheet.classList.remove("gate"); sheet.classList.add("hidden"); tag.classList.add("hidden");
     renderAuthBtns();
-    if(pendingRoom && !room && !entered){
-      entered=true; $("room").value=pendingRoom;
+    const restoreRoom = pendingRoom || ((window.__zayloLastRoom && window.__zayloLastRoom())||{}).room || "";
+    if(restoreRoom && !room && !entered){
+      entered=true; $("room").value=restoreRoom;
       setTimeout(()=>{ try{ join(); }catch(_){} }, 60);
     }
   }
