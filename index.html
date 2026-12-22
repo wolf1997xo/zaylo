@@ -1642,7 +1642,7 @@ function sysJoin(m){
   sysScroll();
 }
 function sysInvite(){
-  if(document.querySelector("#chat .invlink")) return;
+  document.querySelectorAll("#chat .invlink").forEach(e=>e.remove()); /* رابط الغرفة الحالية دائماً، لا رابط غرفة سابقة */
   const d=document.createElement("div"); d.className="sysmsg invlink"; d.title="اضغط لمشاركة/نسخ رابط الدعوة";
   d.innerHTML = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.8l6.9-4M8.3 13.2l6.9 4"/></svg>';
   const a=document.createElement("a"); a.href=inviteLink(); a.textContent=inviteLink().replace(/^https?:\/\//,"");
@@ -1664,7 +1664,7 @@ function sysAdminNotice(){
   $("chat").appendChild(d); sysScroll();
 }
 function sysWelcome(){
-  if(document.querySelector("#chat .welcomemsg")) return;
+  document.querySelectorAll("#chat .welcomemsg").forEach(e=>e.remove());
   const d=document.createElement("div"); d.className="sysmsg welcomemsg";
   const t=document.createElement("span");
   t.textContent = leaderId===clientId
@@ -1780,7 +1780,7 @@ $("recCancelBtn").onclick = ()=>stopRec(true);
 
 /* ---------- دعوة صديق ومشاركة التطبيق ---------- */
 const CANONICAL_URL="https://wolf1997xo.github.io/zaylo/";
-function inviteLink(){ return CANONICAL_URL + "?room=" + encodeURIComponent(room); }
+function inviteLink(){ return CANONICAL_URL + "?room=" + encodeURIComponent(room) + "&v=40"; }
 async function shareOrCopy(title, text, url){
   if(navigator.share){
     try{ await navigator.share({title, text, url}); return; }
@@ -2693,7 +2693,7 @@ function renderFriends(){
       const code = room || $("room").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
       if(!code){ toast("ادخل غرفة أولاً أو اكتب رمزها ثم ادعُ صديقك"); return; }
       shareOrCopy("Zaylo 🍿", "@"+fr.username+" تعال شاهد معي في «Zaylo» 🍿 ادخل برمز: "+code,
-        CANONICAL_URL+"?room="+encodeURIComponent(code));
+        CANONICAL_URL+"?room="+encodeURIComponent(code)+"&v=40");
     };
     const del=document.createElement("button"); del.className="ghost"; del.textContent="حذف";
     del.onclick=()=>{ saveFriends(myFriends().filter(x=>x.username!==fr.username)); renderFriends(); };
@@ -2896,10 +2896,24 @@ function hideRoomShell(){
   document.body.classList.remove("inroom"); $("fabCreate").classList.remove("hidden");
   $("heroBox").classList.remove("hidden"); $("publicCard").classList.remove("hidden");
 }
+let joiningRoom = "";
 async function join(){
   myName = $("name").value.trim() || "ضيف";
-  room = $("room").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
-  if(!room){ toast("اكتب رمز الغرفة أولاً"); return; }
+  const targetRoom = $("room").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
+  if(!targetRoom){ toast("اكتب رمز الغرفة أولاً"); return; }
+  if(joiningRoom === targetRoom) return; /* دخول جارٍ لنفس الغرفة: لا تكرار */
+  if(room && room !== targetRoom){
+    /* تبديل غرفة: نظّف دردشة/حضور الغرفة السابقة حتى لا يبقى رابط دعوتها */
+    if(online) fbDelete("/rooms/"+room+"/presence/"+clientId);
+    clearInterval(heartbeat); clearInterval(window.__chatPoll); clearInterval(window.__presencePoll);
+    [esState,esChat,esPresence,esMeta,esKicked,esSource,esQueue,esVoice].forEach(es=>{ if(es) es.close(); });
+    esState=esChat=esPresence=esMeta=esKicked=esSource=esQueue=esVoice=null;
+    $("chat").innerHTML=""; seenChat.clear(); members=[]; currentVideo="";
+  }
+  room = targetRoom; joiningRoom = targetRoom;
+  try{ await joinInner(); } finally { if(joiningRoom===targetRoom) joiningRoom=""; }
+}
+async function joinInner(){
   showRoomShell(); /* واجهة فورية قبل أي شبكة */
   const joinWatchdog = setTimeout(()=>{ /* لا تعليق أبداً على «جارٍ الدخول» */
     const sk=$("chatSkel"); if(sk) sk.remove();
@@ -3025,6 +3039,7 @@ async function join(){
   } else {
     updatePublicIndex();
   }
+  window.__inviteDone = true;
   sysWelcome(); /* رسالة الترحيب داخل دردشة الغرفة، لا تنبيه بمنتصف الشاشة */
   const shared = sessionStorage.getItem("sahra-shared");
   if(shared){ $("ytUrl").value = shared; sessionStorage.removeItem("sahra-shared"); $("loadBtn").click(); }
@@ -3071,7 +3086,7 @@ function leaveRoom(){
 }
 $("leaveBtn").onclick = leaveRoom;
 $("copyBtn").onclick = async ()=>{
-  const link = CANONICAL_URL + "?room=" + encodeURIComponent(room);
+  const link = inviteLink();
   try{ if(!navigator.clipboard || !navigator.clipboard.writeText) throw 0; await navigator.clipboard.writeText(link); toast("نُسخ رابط الدعوة 📋"); }
   catch(_){ prompt("انسخ الرابط:", link); }
 };
@@ -3181,6 +3196,11 @@ $("createPublic").onclick=()=>setCreateType("public");
 $("createPrivate").onclick=()=>setCreateType("private");
 $("createFriends").onclick=()=>setCreateType("friends");
 async function createFreshRoom(title){
+  const pending = new URLSearchParams(location.search).get("room") || "";
+  if(pending && room !== pending && !window.__inviteDone){
+    /* وصلت من رابط دعوة: ادخل غرفة الدعوة نفسها، لا تنشئ غرفة جديدة وحدك */
+    $("room").value = pending; await join(); return !!room;
+  }
   setChosenType(createType);
   $("room").value = "zaylo-" + Math.random().toString(36).slice(2,8);
   $("roomTitle").value = (title||"غرفة مشاهدة 🍿").slice(0,40);
