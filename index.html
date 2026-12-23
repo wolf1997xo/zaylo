@@ -1369,6 +1369,28 @@ let roomSettings = {skipAds:false, adultBlock:localStorage.getItem("sahra-adult-
 let adultBlockOn = roomSettings.adultBlock;
 let extService = {name:"Netflix", url:"https://www.netflix.com"};
 const seenChat = new Set();
+/* v44: حالة تأكيد كتابة الغرفة — الدعوة لا تُرسل قبل تأكيد meta أو الحضور
+   (غرفة zaylo-1m55ia لم تصل RTDB أصلاً على 4G بطيئة وأُرسل رابطها) */
+let roomWrite = {room:"", meta:false, presence:false, creating:false};
+let presenceFullOkRoom = ""; /* أول كتابة حضور كاملة نجحت: النبض بعدها PATCH خفيف */
+const roomListeners = new Set();
+function closeRoomListeners(){
+  roomListeners.forEach(es=>{ try{es.close();}catch(_){} }); roomListeners.clear();
+  [esState,esChat,esPresence,esMeta,esKicked,esSource,esQueue,esVoice,esRtc].forEach(es=>{ if(es) try{es.close();}catch(_){} });
+  esState=esChat=esPresence=esMeta=esKicked=esSource=esQueue=esVoice=esRtc=null;
+}
+function roomInviteReady(){ return !online || !room || roomWrite.room!==room || roomWrite.meta || roomWrite.presence; }
+function markRoomWrite(kind, forRoom){
+  const r = forRoom || room; if(!r) return;
+  if(roomWrite.room!==r) roomWrite={room:r, meta:false, presence:false, creating:false};
+  roomWrite[kind]=true;
+  if(kind==="presence"){
+    presenceFullOkRoom=r; window.__presenceOkRoom=r;
+    const el=$("toast");
+    if(el && el.textContent.includes("لم يصل حضورك")){ el.classList.remove("show"); el.onclick=null; el.style.cursor=""; }
+    try{ pushGlobalPresence(); }catch(_){}
+  }
+}
 
 let toastTimer=null;
 function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2500); }
@@ -1499,9 +1521,10 @@ async function postChat(m, el){
 const fbPut=(path,data)=>fbWrite(path,"PUT",data);
 const fbPost=(path,data)=>fbWrite(path,"POST",data);
 const fbDelete=path=>fbWrite(path,"DELETE");
-async function fbWriteRetry(path,method,data,tries){ /* كتابات لا يجوز أن تضيع بصمت (meta الغرفة) */
-  for(let i=0;i<(tries||3);i++){ if(await fbWrite(path,method,data,6000)) return true;
-    await new Promise(r=>setTimeout(r,600*(i+1))); }
+async function fbWriteRetry(path,method,data,tries,ms){ /* v44: كتابات لا يجوز أن تضيع بصمت — مهلة 12ث وإعادة بتراجع متصاعد لشبكة 4G بطيئة */
+  const n=tries||5;
+  for(let i=0;i<n;i++){ if(await fbWrite(path,method,data,ms||12000)) return true;
+    if(i<n-1) await sleepMs(Math.min(800*Math.pow(2,i),6400)); }
   return false; }
 const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
 /* آخر غرفة: تُحفظ حتى لا يتغيّر الرمز عند إعادة فتح التطبيق/تبديله */
@@ -1518,7 +1541,7 @@ async function fbGet(path, ms){ if(!online) return null;
     return await r.json(); }catch(_){ return undefined; } } /* undefined=فشل شبكة، null=غير موجود فعلاً */
 function listen(path, cb){
   if(!online) return null;
-  const es = new EventSource(db(path));
+  const es = new EventSource(db(path)); roomListeners.add(es);
   let data = null;
   const merge = (cur, key, val) => {
     if(!key || key === "/") return val;
@@ -1532,7 +1555,7 @@ function listen(path, cb){
   const handler = ev => { try{ const d=JSON.parse(ev.data); data = merge(data, d.path, d.data); cb(data); }catch(_){} };
   es.addEventListener("put", handler);
   es.addEventListener("patch", handler);
-  es.onerror=()=>{ if(authToken){ authToken=""; try{es.close();}catch(_){} listen(path, cb); } };
+  es.onerror=()=>{ if(authToken){ authToken=""; try{es.close();}catch(_){} roomListeners.delete(es); listen(path, cb); } };
   return es;
 }
 
@@ -1791,8 +1814,13 @@ $("recCancelBtn").onclick = ()=>stopRec(true);
 
 /* ---------- دعوة صديق ومشاركة التطبيق ---------- */
 const CANONICAL_URL="https://wolf1997xo.github.io/zaylo/";
-function inviteLink(){ return CANONICAL_URL + "?room=" + encodeURIComponent(room) + "&v=43"; }
+function inviteLink(){ return CANONICAL_URL + "?room=" + encodeURIComponent(room) + "&v=44"; }
 async function shareOrCopy(title, text, url){
+  if(url && url.includes("?room=") && !roomInviteReady()){
+    toast("⏳ جارٍ إنشاء الغرفة… انتظر تأكيد الاتصال قبل إرسال الدعوة");
+    if(window.__zayloRetryRoomWrites) window.__zayloRetryRoomWrites();
+    return;
+  }
   if(navigator.share){
     try{ await navigator.share({title, text, url}); return; }
     catch(err){ if(err && err.name === "AbortError") return; }
@@ -1970,6 +1998,7 @@ async function loadPublicRooms(){
 $("refreshPublicBtn").onclick = loadPublicRooms;
 function updatePublicIndex(){
   if(roomType!=="public" || !room) return;
+  if(roomWrite.room===room && !roomWrite.presence && !roomWrite.meta) return; /* v44: لا تزاحم أول كتابة حضور */
   saveLocalPublic();
   if(online && members.length>0){
     const own = members.find(m=>m.id===ownerId) || {};
@@ -2708,7 +2737,7 @@ function renderFriends(){
       const code = room || $("room").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
       if(!code){ toast("ادخل غرفة أولاً أو اكتب رمزها ثم ادعُ صديقك"); return; }
       shareOrCopy("Zaylo 🍿", "@"+fr.username+" تعال شاهد معي في «Zaylo» 🍿 ادخل برمز: "+code,
-        CANONICAL_URL+"?room="+encodeURIComponent(code)+"&v=43");
+        CANONICAL_URL+"?room="+encodeURIComponent(code)+"&v=44");
     };
     const del=document.createElement("button"); del.className="ghost"; del.textContent="حذف";
     del.onclick=()=>{ saveFriends(myFriends().filter(x=>x.username!==fr.username)); renderFriends(); };
@@ -2917,14 +2946,15 @@ async function join(){
   const targetRoom = $("room").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
   if(!targetRoom){ toast("اكتب رمز الغرفة أولاً"); return; }
   if(joiningRoom === targetRoom) return; /* دخول جارٍ لنفس الغرفة: لا تكرار */
-  if(room && room !== targetRoom){
-    /* تبديل غرفة: نظّف دردشة/حضور الغرفة السابقة حتى لا يبقى رابط دعوتها */
-    if(online) fbDelete("/rooms/"+room+"/presence/"+clientId);
+  if(room){
+    /* تبديل/إعادة دخول: أغلق كل مستمعي SSE القدامى حتى لا تتكرر الأحداث ولا تزاحم الشبكة */
+    if(online && room !== targetRoom) fbDelete("/rooms/"+room+"/presence/"+clientId);
     clearInterval(heartbeat); clearInterval(window.__chatPoll); clearInterval(window.__presencePoll);
-    [esState,esChat,esPresence,esMeta,esKicked,esSource,esQueue,esVoice].forEach(es=>{ if(es) es.close(); });
-    esState=esChat=esPresence=esMeta=esKicked=esSource=esQueue=esVoice=null;
-    $("chat").innerHTML=""; seenChat.clear(); members=[]; currentVideo="";
+    closeRoomListeners();
+    if(room !== targetRoom){ $("chat").innerHTML=""; seenChat.clear(); members=[]; currentVideo=""; }
   }
+  roomWrite = {room:targetRoom, meta:(roomWrite.room===targetRoom && roomWrite.meta), presence:false, creating:false};
+  presenceFullOkRoom = ""; window.__presenceOkRoom = "";
   room = targetRoom; joiningRoom = targetRoom;
   try{ await joinInner(); } finally { if(joiningRoom===targetRoom) joiningRoom=""; }
 }
@@ -2949,16 +2979,28 @@ async function joinInner(){
   computeLeader();
   let presenceStarted=false, metaFixing=false, lastSave=0;
   const presencePayload=()=>({name:myName, username:myUsername, av:myAv(), hideUser:hideMyUser, joinedAt, at:Date.now(), until:Date.now()+240000});
+  let presenceWriting=false, beatWriting=false, presenceSettleResolve=null;
+  const presenceSettled=new Promise(r=>{ presenceSettleResolve=r; });
   const writePresence=async()=>{
-    const ok = await fbWriteRetry("/rooms/"+joinRoom+"/presence/"+clientId,"PUT",presencePayload(),3);
-    if(ok){ window.__presenceOkRoom=joinRoom; }
-    else if(room===joinRoom){
-      toast("⚠️ لم يصل حضورك للغرفة — اضغط هنا لإعادة المحاولة");
-      const el=$("toast"); el.style.cursor="pointer";
-      el.onclick=()=>{ el.onclick=null; toast("جارٍ إعادة الاتصال… 🍿"); writePresence(); };
-    }
-    return ok;
+    if(presenceWriting) return false; presenceWriting=true;
+    try{
+      const ok = await fbWriteRetry("/rooms/"+joinRoom+"/presence/"+clientId,"PUT",presencePayload(),5,12000);
+      if(ok){ markRoomWrite("presence", joinRoom); }
+      else if(room===joinRoom){
+        toast("⚠️ لم يصل حضورك للغرفة — اضغط هنا لإعادة المحاولة");
+        const el=$("toast"); el.style.cursor="pointer";
+        el.onclick=()=>{ el.onclick=null; toast("جارٍ إعادة الاتصال… 🍿"); writePresence(); };
+      }
+      return ok;
+    } finally { presenceWriting=false; if(presenceSettleResolve){ presenceSettleResolve(); presenceSettleResolve=null; } }
   };
+  const retryMeta=()=>{
+    if(!metaPayload || metaConfirmed || metaFixing || room!==joinRoom) return;
+    metaFixing=true;
+    fbWriteRetry("/rooms/"+joinRoom+"/meta","PUT",metaPayload,5,12000)
+      .then(ok=>{ metaConfirmed=ok; metaFixing=false; if(ok) markRoomWrite("meta", joinRoom); });
+  };
+  window.__zayloRetryRoomWrites=()=>{ if(room!==joinRoom) return; if(!roomWrite.presence) writePresence(); retryMeta(); };
   const applyPresence = data=>{
     if(room!==joinRoom) return;
     if(!data){ members=[{id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()}]; computeLeader(); return; }
@@ -2972,35 +3014,57 @@ async function joinInner(){
       knownMembers=new Set(members.map(m=>m.id));
     }
   };
-  const beat = ()=>{
-    if(room!==joinRoom) return;
-    fbPut("/rooms/"+joinRoom+"/presence/"+clientId, presencePayload()); pushGlobalPresence();
-    if(metaPayload && !metaConfirmed && !metaFixing){ metaFixing=true;
-      fbWriteRetry("/rooms/"+joinRoom+"/meta","PUT",metaPayload,3).then(ok=>{ metaConfirmed=ok; metaFixing=false; }); }
-    if(Date.now()-lastSave>60000){ lastSave=Date.now(); saveLastRoom(); }
+  const beat = async ()=>{
+    if(room!==joinRoom || beatWriting) return;
     const me = members.find(m=>m.id===clientId); if(me) me.at = Date.now();
-    computeLeader(); updatePublicIndex();
+    computeLeader();
+    if(presenceWriting) return; /* أول كتابة جارية: لا تزاحمها */
+    beatWriting=true;
+    try{
+      let ok=false;
+      if(presenceFullOkRoom===joinRoom){
+        /* نبض خفيف: PATCH للطابع والصلاحية فقط بعد نجاح الكتابة الكاملة */
+        ok = await fbWrite("/rooms/"+joinRoom+"/presence/"+clientId,"PATCH",{at:Date.now(), until:Date.now()+240000},12000);
+        if(!ok) presenceFullOkRoom=""; /* النبض التالي كتابة كاملة من جديد */
+      } else {
+        ok = await fbWrite("/rooms/"+joinRoom+"/presence/"+clientId,"PUT",presencePayload(),12000);
+      }
+      if(ok) markRoomWrite("presence", joinRoom); /* يمسح تنبيه «لم يصل حضورك» */
+      else if(room===joinRoom && !roomWrite.presence){
+        toast("⚠️ لم يصل حضورك للغرفة — اضغط هنا لإعادة المحاولة");
+        const el=$("toast"); el.style.cursor="pointer";
+        el.onclick=()=>{ el.onclick=null; toast("جارٍ إعادة الاتصال… 🍿"); writePresence(); };
+      }
+    } finally { beatWriting=false; }
+    retryMeta();
+    if(Date.now()-lastSave>60000){ lastSave=Date.now(); saveLastRoom(); }
+    if(roomWrite.presence) updatePublicIndex();
   };
   const startPresence=()=>{
     if(!online || presenceStarted) return; presenceStarted=true;
     writePresence();
     heartbeat = setInterval(beat, 8000);
     window.__zayloBeat=beat;
-    esPresence = listen("/rooms/"+joinRoom+"/presence", applyPresence);
-    clearInterval(window.__presencePoll);
-    window.__presencePoll = setInterval(async ()=>{
+    /* v44: مستمع/استطلاع الحضور مؤجلان حتى تستقر أول كتابة (أو 12ث) حتى لا يزاحما الشبكة البطيئة */
+    Promise.race([presenceSettled, sleepMs(12000)]).then(()=>{
       if(room!==joinRoom || !online) return;
-      const data = await fbGet("/rooms/"+joinRoom+"/presence", 5000);
-      if(data) applyPresence(data);
-    }, 5000);
+      if(!esPresence) esPresence = listen("/rooms/"+joinRoom+"/presence", applyPresence);
+      clearInterval(window.__presencePoll);
+      window.__presencePoll = setInterval(async ()=>{
+        if(room!==joinRoom || !online) return;
+        const data = await fbGet("/rooms/"+joinRoom+"/presence", 5000);
+        if(data) applyPresence(data);
+      }, 5000);
+      fbGet("/rooms/"+joinRoom+"/presence",5000).then(d=>{ if(d) applyPresence(d); });
+    });
   };
   startPresence();
-  ensureUsername().then(()=>{ if(room===joinRoom) beat(); }).catch(()=>{});
+  ensureUsername().then(()=>{ if(room===joinRoom){ presenceFullOkRoom=""; beat(); } }).catch(()=>{});
   setTimeout(()=>{ /* حارس أخير: لا قائمة فارغة ولا تعليق صامت */
     if(room!==joinRoom) return;
     if(!members.some(m=>m.id===clientId)){ members.push({id:clientId,name:myName,username:myUsername,av:myAv(),hideUser:hideMyUser,joinedAt,at:Date.now()}); }
     computeLeader();
-    if(window.__presenceOkRoom!==joinRoom) writePresence();
+    if(window.__presenceOkRoom!==joinRoom) window.__zayloRetryRoomWrites();
   }, 12000);
   if(online){
     let [meta, kicked] = await Promise.all([fbGet("/rooms/"+room+"/meta",3500), fbGet("/rooms/"+room+"/kicked",3500)]);
@@ -3015,7 +3079,7 @@ async function joinInner(){
     kickedMap = kicked || {};
     if(kickedMap[clientId]){
       clearInterval(heartbeat); clearInterval(window.__presencePoll);
-      if(esPresence) esPresence.close();
+      closeRoomListeners();
       fbDelete("/rooms/"+joinRoom+"/presence/"+clientId);
       toast("🚫 أنت مطرود من هذه الغرفة — اطلب من القائد رفع الطرد"); room=""; hideRoomShell(); return;
     }
@@ -3028,7 +3092,7 @@ async function joinInner(){
       if(roomType==="friends" && ownerId!==clientId && !(meta.allowed||[]).includes(myUsername)){
         toast("👥 هذه غرفة أصدقاء فقط — صاحبها لم يضف يوزرك @"+myUsername+" لأصدقائه بعد"); room=""; hideRoomShell(); return;
       }
-      metaConfirmed = true;
+      metaConfirmed = true; markRoomWrite("meta", joinRoom);
       if(chosenType!==roomType) toast("هذه غرفة "+roomTypeLabel(roomType));
       else toast("↩️ رجعت الغرفة مثل ما كانت");
     } else if(meta===undefined){
@@ -3042,8 +3106,14 @@ async function joinInner(){
       roomPrivacy = roomType; playbackMode = "vote";
       metaLeaderId = ""; mutedMap = {}; chatMutedMap = {}; muteAll = false;
       metaPayload = {type:roomType, privacy:roomPrivacy, playbackMode, settings:roomSettings, title:roomTitle, ownerId, ownerName:myName, allowed, voiceMode, leaderId:"", muted:{}, chatMuted:{}, muteAll:false, createdAt:Date.now()};
-      metaConfirmed = await fbWriteRetry("/rooms/"+room+"/meta","PUT",metaPayload,3);
-      toast("أُنشئت غرفة "+roomTypeLabel(roomType)+" وأنت قائدها 👑"+(roomType==="friends"?" — يدخلها أصدقاؤك المضافون عندك فقط":""));
+      roomWrite.creating = true; toast("جارٍ إنشاء الغرفة… 🍿");
+      metaConfirmed = await fbWriteRetry("/rooms/"+room+"/meta","PUT",metaPayload,5,12000);
+      roomWrite.creating = false;
+      if(metaConfirmed) markRoomWrite("meta", joinRoom); else retryMeta();
+      if(metaConfirmed || roomWrite.presence)
+        toast("أُنشئت غرفة "+roomTypeLabel(roomType)+" وأنت قائدها 👑"+(roomType==="friends"?" — يدخلها أصدقاؤك المضافون عندك فقط":""));
+      else
+        toast("⚠️ لم يصل إنشاء الغرفة بعد — جارٍ إعادة المحاولة، لا ترسل الدعوة الآن");
     }
   } else {
     const owners = JSON.parse(localStorage.getItem("sahra-room-owners")||"{}");
@@ -3083,11 +3153,15 @@ async function joinInner(){
       Object.keys(data).sort().forEach(k=>addMsg(data[k], k));
     });
     clearInterval(window.__chatPoll);
-    window.__chatPoll = setInterval(async ()=>{
-      if(!room || !online) return;
-      const data = await fbGet("/rooms/"+room+"/chat", 5000);
-      if(data) Object.keys(data).sort().forEach(k=>addMsg(data[k], k));
-    }, 6000);
+    Promise.race([presenceSettled, sleepMs(12000)]).then(()=>{
+      if(room!==joinRoom || !online) return;
+      clearInterval(window.__chatPoll);
+      window.__chatPoll = setInterval(async ()=>{
+        if(!room || !online) return;
+        const data = await fbGet("/rooms/"+room+"/chat", 5000);
+        if(data) Object.keys(data).sort().forEach(k=>addMsg(data[k], k));
+      }, 6000);
+    });
     esMeta = listen("/rooms/"+room+"/meta", meta=>{
       if(meta && meta.ownerId){ ownerId=meta.ownerId; roomType=["public","friends"].includes(meta.type)?meta.type:"private"; roomTitle=meta.title||roomTitle; voiceMode=meta.voiceMode||"all";
         roomPrivacy=meta.privacy||roomType; playbackMode=meta.playbackMode||"vote";
@@ -3107,7 +3181,6 @@ async function joinInner(){
       renderMembers();
     });
     startPresence(); beat(); /* الحضور بدأ مبكراً؛ هذا تأكيد فقط */
-    fbGet("/rooms/"+joinRoom+"/presence",5000).then(d=>{ if(d) applyPresence(d); });
   } else {
     updatePublicIndex();
   }
@@ -3126,8 +3199,8 @@ function leaveRoom(){
     fbWriteRetry("/rooms/"+wasRoom+"/meta","PUT",{type:roomType,privacy:roomPrivacy,playbackMode,settings:roomSettings,title:roomTitle,ownerId,ownerName:(members.find(m=>m.id===ownerId)||{}).name||myName,voiceMode,leaderId:metaLeaderId,muted:mutedMap,chatMuted:chatMutedMap,muteAll,updatedAt:Date.now()},3);
   }
   clearInterval(window.__chatPoll); clearInterval(window.__presencePoll);
-  [esState,esChat,esPresence,esMeta,esKicked,esSource,esQueue,esVoice].forEach(es=>{ if(es) es.close(); });
-  esState=esChat=esPresence=esMeta=esKicked=esSource=esQueue=esVoice=null;
+  closeRoomListeners();
+  roomWrite={room:"",meta:false,presence:false,creating:false}; presenceFullOkRoom=""; window.__presenceOkRoom="";
   pttStop();
   Object.values(voiceRecv).forEach(v=>{ try{v.pc.close();}catch(_){} }); voiceRecv={};
   document.querySelectorAll("audio[id^=voice-]").forEach(a=>a.remove());
@@ -3160,6 +3233,8 @@ function leaveRoom(){
 }
 $("leaveBtn").onclick = leaveRoom;
 $("copyBtn").onclick = async ()=>{
+  if(!roomInviteReady()){ toast("⏳ جارٍ إنشاء الغرفة… انتظر تأكيد الاتصال قبل نسخ الدعوة");
+    if(window.__zayloRetryRoomWrites) window.__zayloRetryRoomWrites(); return; }
   const link = inviteLink();
   try{ if(!navigator.clipboard || !navigator.clipboard.writeText) throw 0; await navigator.clipboard.writeText(link); toast("نُسخ رابط الدعوة 📋"); }
   catch(_){ prompt("انسخ الرابط:", link); }
@@ -3404,6 +3479,7 @@ setInterval(()=>{ if(curTab==="home" && !room){ loadPublicRooms(); renderFriends
 function pushGlobalPresence(){
   const u=myUsername || localStorage.getItem("sahra-username") || "";
   if(!online || !u) return;
+  if(room && roomWrite.room===room && !roomWrite.presence) return; /* v44: مؤجل حتى يتأكد حضور الغرفة */
   fbPut("/presence/"+u, {name:myName||localStorage.getItem("sahra-name")||"", av:myAv(), uid:googleUid||"",
     hide:localStorage.getItem("sahra-hide-user")==="1",
     room:(room && roomType==="public") ? room : "", roomTitle:(room && roomType==="public") ? roomTitle : "",
